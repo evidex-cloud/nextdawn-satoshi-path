@@ -42,6 +42,7 @@ export const COURSE = {
         { id: "send-receive", title: "收款与付款：地址、手续费、确认", titleEn: "Sending & Receiving: Addresses, Fees, Confirmations", module: "./content/lessons/stage1-send-receive.js", status: "ready", difficulty: 1, personas: ["curious", "investor", "selfcustody", "developer"] },
         { id: "custody", title: "自托管 vs 交易所：你的钥匙，你的币", titleEn: "Self-Custody vs Exchanges: Your Keys, Your Coins", module: "./content/lessons/stage1-custody.js", status: "ready", difficulty: 1, personas: ["curious", "investor", "selfcustody"] },
         { id: "security", title: "守好你的币：备份与防骗", titleEn: "Guard Your Coins: Backup & Anti-Scam", module: "./content/lessons/stage1-security.js", status: "ready", difficulty: 1, personas: ["curious", "investor", "selfcustody"] },
+        { id: "etf-and-keys", title: "ETF 与钥匙：券商里的“比特币”不是 UTXO", titleEn: "ETFs and Keys: Brokerage “Bitcoin” Is Not a UTXO", module: "./content/lessons/stage1-etf-and-keys.js", status: "ready", difficulty: 2, personas: ["curious", "investor", "selfcustody"] },
       ],
     },
     {
@@ -94,6 +95,7 @@ export const COURSE = {
         { id: "node-types", title: "节点类型：全节点、剪枝节点、轻钱包", titleEn: "Node Types: Full, Pruned, Light", module: "./content/lessons/stage6-node-types.js", status: "ready", difficulty: 2, personas: ["selfcustody", "developer"] },
         { id: "mempool-propagation", title: "mempool 与区块传播：交易和区块怎么扩散", titleEn: "Mempool & Block Propagation", module: "./content/lessons/stage6-mempool.js", status: "ready", difficulty: 2, personas: ["investor", "developer"] },
         { id: "forks-bips", title: "软分叉、硬分叉与 BIP：规则怎么升级", titleEn: "Soft Forks, Hard Forks & BIPs", module: "./content/lessons/stage6-forks.js", status: "ready", difficulty: 2, personas: ["curious", "developer"] },
+        { id: "policy-vs-consensus", title: "政策 ≠ 共识：谁在决定一笔交易能不能进块", titleEn: "Policy ≠ Consensus: Who Decides Whether a Transaction Gets into a Block", module: "./content/lessons/stage6-policy-vs-consensus.js", status: "ready", difficulty: 2, personas: ["curious", "investor", "developer"] },
       ],
     },
     {
@@ -104,6 +106,7 @@ export const COURSE = {
         { id: "bip39", title: "助记词：12 个单词背后的标准（BIP39）", titleEn: "Mnemonics: The Standard Behind 12 Words (BIP39)", module: "./content/lessons/stage7-bip39.js", status: "ready", difficulty: 2, personas: ["selfcustody", "developer"] },
         { id: "derivation-paths", title: "派生路径：m/84'/0'/0'/0/0 是什么意思", titleEn: "Derivation Paths: What m/84'/0'/0'/0/0 Means", module: "./content/lessons/stage7-derivation-paths.js", status: "ready", difficulty: 3, personas: ["selfcustody", "developer"] },
         { id: "multisig-psbt", title: "多签与 PSBT：多把钥匙，协作签名", titleEn: "Multisig & PSBT: Many Keys, Collaborative Signing", module: "./content/lessons/stage7-multisig.js", status: "ready", difficulty: 3, personas: ["selfcustody", "developer"] },
+        { id: "descriptors-miniscript", title: "输出描述符与 Miniscript：钱包就是这一串", titleEn: "Output Descriptors & Miniscript: The Wallet Is That String", module: "./content/lessons/stage7-descriptors-miniscript.js", status: "ready", difficulty: 3, personas: ["selfcustody", "developer"] },
       ],
     },
     {
@@ -113,6 +116,7 @@ export const COURSE = {
         { id: "block-size-war", title: "区块大小之争：一场决定方向的内战", titleEn: "The Block Size War: A Civil War Over Direction", module: "./content/lessons/stage8-block-size-war.js", status: "ready", difficulty: 2, personas: ["curious", "investor"] },
         { id: "segwit", title: "SegWit 隔离见证：把签名搬出去", titleEn: "SegWit: Moving Signatures Out", module: "./content/lessons/stage8-segwit.js", status: "ready", difficulty: 3, personas: ["developer"] },
         { id: "lightning", title: "闪电网络：把高频小额搬到链下", titleEn: "The Lightning Network: Small Payments Off-Chain", module: "./content/lessons/stage8-lightning.js", status: "ready", difficulty: 3, personas: ["curious", "investor", "developer"] },
+        { id: "l2-trust-spectrum", title: "二层信任光谱：闪电只是其中一档", titleEn: "The L2 Trust Spectrum: Lightning Is Only One Stop", module: "./content/lessons/stage8-l2-trust-spectrum.js", status: "ready", difficulty: 2, personas: ["curious", "investor", "developer"] },
         { id: "taproot", title: "Taproot 与 Schnorr：更隐私、更高效", titleEn: "Taproot & Schnorr: More Private, More Efficient", module: "./content/lessons/stage8-taproot.js", status: "ready", difficulty: 3, personas: ["developer"] },
       ],
     },

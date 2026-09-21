@@ -48,7 +48,7 @@ export default {
 没人手写字节。常用的库各有所长，它们的共同点是**替你处理底层密码学（椭圆曲线签名、哈希、编码），你只负责组装零件**：
 
 - **bitcoinjs-lib（JavaScript）**：Web 和 Node 生态最常用，配 \`PSBT\` 类构造交易很顺手。
-- **BDK / rust-bitcoin（Rust）**：Bitcoin Dev Kit，自带钱包、选币、描述符（descriptors），适合做正经应用。
+- **BDK / rust-bitcoin（Rust）**：Bitcoin Dev Kit，自带钱包、选币、**输出描述符**，适合做正经应用。Bitcoin Core **30.0 起只有描述符钱包**（BDB 不能创建/加载）；写钱包软件请把描述符当一等公民，而不是“BIP32 路径字符串”。
 - **python-bitcoinlib / bitcoinlib（Python）**：脚本和教学友好，适合快速试验。
 - 不管用哪个，**PSBT** 都是现代标准格式：它让"构造—签名—合并—广播"可以拆给不同设备/不同人（硬件钱包签名、协作者补签），是多签和硬件钱包的通用语言。
 
@@ -68,7 +68,7 @@ export default {
 - **读 Bitcoin Core 源码**：从核心目录入手——\`src/validation.cpp\` 与 \`src/consensus/\`（共识与验证规则）、\`src/net*\`（P2P 网络）、\`src/wallet/\`（钱包）。你现在已有概念地图，足以按图索骥。
 - **读 BIP**：比特币改进提案是规范的"一手资料"，比如 BIP 32（HD 钱包）、BIP 141（SegWit）、BIP 174（PSBT）、BIP 340–342（Taproot）。看懂一份 BIP，就真正吃透了一个特性（阶段 6.4）。
 - **系统化的书**：《Mastering Bitcoin》（全面）、《Programming Bitcoin》（从零手写实现，最锻炼）。
-- **挑方向深钻**：闪电网络开发、Taproot 脚本与 Miniscript、PSBT 工具、乃至契约（covenants）等前沿提案（阶段 8 / 9）。
+- **挑方向深钻**：闪电网络开发、Taproot 脚本与 **Miniscript 政策钱包**（不必等契约分叉）、PSBT 工具、描述符（阶段 7）、以及仍未激活的契约提案（阶段 9.3）。
 
 前面是更广阔的旷野——而现在，你有了自己的地图和工具，想往哪个方向走，都由你。
 `,

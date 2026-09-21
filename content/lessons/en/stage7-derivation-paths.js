@@ -61,7 +61,7 @@ This is the most practical point of the lesson, and the pit beginners most often
 - When you recover a seed in a new wallet, the new wallet must scan addresses **along the same path** to discover your coins. A correct seed is not enough — **the path must be correct too**.
 - If two wallets have **different default paths** (e.g. the old wallet defaults to \`44'\` while the new one defaults to \`84'\`), after recovery you may well see a **balance of 0** — at which point don't panic: **the coins are sitting safe and sound on-chain**, the new wallet is just looking on a different path and naturally sees nothing.
 - **The fix**: in the new wallet, **manually specify the correct derivation path** (or import the corresponding account xpub) and the balance comes right back. Understanding this keeps you from being scared by "phantom coin loss" during cross-wallet migration or when setting up a watch-only wallet.
-- **Practical tip**: most modern wallets default to \`84'\` (native SegWit) or \`86'\` (Taproot); before migrating, confirm that both sides' path conventions match, which saves a lot of frights.
+- **Practical tip**: new Bitcoin Core wallets default to **\`84'\` (P2WPKH / \`bc1q\`)**, not \`86'\`. \`86'\` (Taproot / \`bc1p\`) is optional; before migrating, confirm that both sides' path conventions match, which saves a lot of frights.
 `,
 
   demo: "path-decoder",

@@ -63,7 +63,7 @@ Hashing is nearly everywhere; these five spots hold up the whole system:
 
 Why does everyone dare to say "a hash is engineering-irreversible and collision-free"? Feel the scale through some numbers:
 
-- **How hard is reversing by brute force**: to guess back the original from a 256-bit fingerprint, you average 2²⁵⁵ tries. Even running the entire global Bitcoin hashrate (about 10²¹ hashes/sec, the EH/s scale of Stage 2.3), you'd need far longer than the **age of the universe** to finish — this is the physical meaning of "one-way."
+- **How hard is reversing by brute force**: to guess back the original from a 256-bit fingerprint, you average 2²⁵⁵ tries. Even running the entire global Bitcoin hashrate (**hundreds of EH/s class** — verify live; Stage 2.3), you'd need far longer than the **age of the universe** to finish — this is the physical meaning of "one-way."
 - **How rare is a collision**: finding one SHA-256 collision via a birthday attack takes about 2¹²⁸ tries. That number is countless times larger than all the grains of sand on Earth — engineering-wise it's simply treated as "won't happen."
 - **What avalanche is good for**: precisely because changing one character flips about half the bits unpredictably, a hash can **sensitively detect tampering** (change a little and it all changes) and **can't be reverse-nudged** (to conjure a specific fingerprint you can only try blindly) — both at once, which is exactly what supports tamper resistance and mining.
 

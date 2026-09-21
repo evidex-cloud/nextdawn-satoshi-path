@@ -19,7 +19,30 @@ The table on the right supports **search**: type keywords like "halving," "block
 - **Supply** — the **21 million** hard cap (precise to about 20,999,999.9769 BTC, never exceeded); **1 BTC = 100 million satoshis (satoshi)** is the smallest unit.
 - **Time / cadence** — **about one block every 10 minutes**, **a difficulty adjustment every 2016 blocks (about 2 weeks)**, **a halving every 210,000 blocks (about 4 years)**.
 - **Capacity** — **4,000,000 weight units (WU)**, the block capacity limit (Stage 4.4 / 8.2).
-- **Milestones** — **Genesis 2009-01-03**, **SegWit 2017-08-24**, **Taproot 2021-11-14**.
+- **Milestones** — **Genesis 2009-01-03**, **SegWit 2017-08-24**, **Taproot 2021-11-14** (still the last consensus upgrade).
+- **2026 policy (not consensus)** — Core **31.1** (8 Jul 2026); **31.0** shipped cluster mempool; full RBF cannot be turned off from 29.0; default minrelay **0.1 sat/vB** (Core 30). Fourth halving **19 Apr 2024** block 840,000, subsidy **3.125**; next ~**Apr 2028** to 1.5625. Do not freeze an ETF AUM on this card.
+`,
+
+  mechanics: `
+### ① Numbers written into consensus (they do not move weekly)
+
+- **21 million** hard cap; **1 BTC = 100 million sats**.
+- **~10 minutes** per block; **2016 blocks** retarget; **210,000 blocks** per halving.
+- **Fourth halving: 19 Apr 2024, block 840,000, subsidy 3.125 BTC**. Next ~**Apr 2028** block 1,050,000, subsidy 1.5625.
+- **Last consensus upgrade remains Taproot, 14 Nov 2021** (block 709,632).
+
+### ② 2026 policy numbers (not consensus)
+
+- Bitcoin Core **31.1** (8 Jul 2026), after **31.0** (19 Apr 2026) shipped **cluster mempool**. 28.x is EOL.
+- **Full RBF**: default on in 28.0; option removed in 29.0. **Do not teach BIP125 opt-in as current Core default.**
+- Default **minrelay 0.1 sat/vB** (Core 30). The old “1 sat/vB to enter the mempool” is folklore.
+- These move with Core versions. They do **not** change which transactions are valid.
+
+### ③ What not to freeze on this card
+
+- **Do not freeze ETF AUM.** Prospectus NAV and a market-site net-assets date are different; do not average them.
+- **Do not freeze a precise hashrate.** Write “hundreds of EH/s (verify live).”
+- Typical fee share of miner revenue is not the same as the halving-day spike (Stage 9 security-budget lesson).
 `,
 
   demo: "btc-numbers",
@@ -51,6 +74,12 @@ Just as practitioners in every field have an "industry cheat sheet" — pilots r
       options: ["1,000", "1 million", "100 million", "10,000"],
       answer: 2,
       explain: "1 BTC = 100,000,000 satoshis.",
+    },
+    {
+      q: "As of 31 Aug 2026, which sentence is true?",
+      options: ["Fees already took over the security budget; the subsidy is negligible", "After the fourth halving the subsidy is 3.125; Core default is full RBF + cluster mempool (policy); last consensus upgrade remains Taproot 2021", "BIP125 opt-in is current Core default", "Freeze ETF AUM on this card"],
+      answer: 1,
+      explain: "The subsidy is still the bulk of the budget. Policy ≠ consensus. Do not freeze AUM.",
     },
   ],
 

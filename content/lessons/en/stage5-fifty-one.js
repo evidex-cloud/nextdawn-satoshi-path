@@ -22,6 +22,7 @@ Compute it on the right: given the attacker's hashrate share and the number of c
 - **② The success probability — the exponential decay of the whitepaper's Section 11**
 - **③ Can and cannot — the limits of what 51% can do**
 - **④ Why almost no one actually does it — economic incentives, the ultimate line of defense**
+- **⑤ 51% is not the only attack — eclipse, pinning, fee-sniping, template censorship, private inclusion**
 `,
 
   mechanics: `
@@ -61,6 +62,18 @@ Bitcoin's deepest security isn't in the math; it's in the **incentives**:
 - And once an attack succeeds and trust collapses, **the coin price crashes** — the attacker's mining rigs (built specifically to mine Bitcoin) and the coins they hold **depreciate together**, and they've smashed their own largest asset with their own hands.
 - Conversely, taking the same hashrate and honestly mining earns steady block rewards. On balance, **honest mining is often more profitable than attacking**.
 - This is the essence of Bitcoin: it doesn't rely on "assuming everyone is good," but designs the system so that **even the most selfish participant finds honesty most profitable**. The math draws the limits of capability; the economic incentives make it so that "even if you can, you wouldn't want to."
+
+### ⑤ 51% is not the only attack
+
+Treating 51% as the only attack slide is a 2021 lecture. In 2026 you also need to name surfaces that **do not need majority hashrate**:
+
+- **Eclipse**: replace all of a node's peers with the attacker so it sees a fake world. That is a network-layer attack, not a hashrate attack.
+- **Pinning / replacement cycling**: use a policy-legal unconfirmed graph to stall a counterparty's fee bump. This is why **TRUC / P2A / cluster mempool** exist (Stage 6.3).
+- **Fee-sniping**: when adjacent blocks have very different fees, reorging a “fat” block can look better than mining forward — even when average fee share is ~0.7%.
+- **Template censorship**: the pool decides what goes in the block; OCEAN filtering inscriptions and Foundry/AntPool default templates are policy, not consensus.
+- **Out-of-band / private inclusion**: paths like Slipstream let a transaction skip the public mempool. That is Bitcoin's actual MEV-like surface: who can privately get a valid tx into a block.
+
+51% remains the reorg-and-double-spend slide. It is not the whole attack-surface list.
 `,
 
   demo: "attack-prob",
@@ -103,6 +116,12 @@ As long as their combined speed is faster than yours (you have less than half th
       options: ["It's technically impossible", "The cost is extremely high, and the attack would destroy the value of the attacker's own rigs and coins — economically irrational", "Just banning it by law is enough", "No one has that much electricity"],
       answer: 1,
       explain: "Honest mining is usually more profitable than attacking — economic incentives guard security.",
+    },
+    {
+      q: "Which statement shows that “51% is not the only attack”?",
+      options: ["Only majority hashrate can censor transactions", "Eclipse, pinning/replacement cycling, fee-sniping, template censorship, and out-of-band inclusion need no majority hashrate", "Node policy equals consensus", "Lightning eliminates every attack surface"],
+      answer: 1,
+      explain: "TRUC exists because of pinning; Slipstream is private inclusion. 51% is only the reorg/double-spend slide.",
     },
   ],
 

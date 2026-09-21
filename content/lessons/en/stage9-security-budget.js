@@ -32,7 +32,7 @@ Drag the halving era, the fees, and the price on the right and watch this budget
 First, let's nail down the definition of "security budget":
 
 - **Security budget = the miner's total revenue per block = the block subsidy (newly minted coins) + all the transaction fees in that block.** This is precisely the lump sum the coinbase transaction (Stage 5.5) pays the miner.
-- The key is to view it **in fiat value**, not just the BTC count. For example, in 2026 a subsidy of 3.125 BTC + roughly 0.3 BTC in fees ≈ 3.4 BTC; at a price of \\$100k, the per-block budget is about **\\$340k**; with ~144 blocks a day network-wide, that's about **\\$49M per day** and roughly **\\$18B per year** of "security spending."
+- The key is to view it **in fiat value**, not just the BTC count. In 2026 the subsidy is still **3.125 BTC**; fees are a rounding error next to it. Treating “~0.3 BTC fees per block” as typical is wrong — that would paint fee *share* around 9%, an order of magnitude off the real baseline. Nearby SatoshiBench blocks on 31 Aug 2026 show roughly **0.01–0.07 BTC** in fees — **illustrative, not a 365-day average**. 
 - **Why is this money the same as security?** A miner's total revenue determines how lucrative mining is as a business, which in turn sets the network's total hash power (mining, Stage 2.3). To launch a 51% attack you must amass **more than half** the network's hash power, and that hash power is "fed" by this budget — so the cost to attack scales roughly **in proportion to miner revenue** (51% attack, Stage 5.4). Double the budget and an attack is roughly twice as expensive.
 - In one line: **security budget ≈ total miner revenue ≈ the price of a ticket to attack the chain.** This is Bitcoin's economic moat, and it's the flip side of Stage 9.4's "make an attack economically irrational" — 9.4 covers "an attacker's own hash power devalues," while this lesson covers "how much you must burn just to sustain the attacking hash power."
 
@@ -42,7 +42,7 @@ Of the two pillars, the subsidy's fate is **hard-coded**:
 
 - The subsidy halves every 210,000 blocks (~4 years) (Stage 2.5): 50 (2009) → 25 → 12.5 → 6.25 → **3.125 (from 2024)** → 1.5625 (2028) → 0.78125 → … cut all the way down to near zero around **2140**.
 - This is a **geometric decay**: 50 + 25 + 12.5 + … this infinite series converges to 21 million, which is exactly where the hard supply cap comes from. In other words, the "subsidy" pillar has been **actively shrinking** since day one, and the speed and direction of that shrinkage are in no doubt whatsoever.
-- **The real ratio today (2026)**: in the vast majority of blocks, **the subsidy still dwarfs the fees** — fees are usually only a small slice of total miner revenue (most of the time single digits to a fifth or so). Only when the chain hits a **congestion spike** do fees surge: a classic example is the 2023–2024 **Ordinals / inscription** waves, which several times pushed per-block fees to levels that even **exceeded the subsidy** — but that's a **peak**, not the norm.
+- **The real ratio today (2026): the subsidy is still the budget.** Snapshot from [btc.network/security-budget](https://btc.network/security-budget) on **31 Aug 2026**: fee share of miner revenue **7d 0.6% · 30d 0.7% · 365d 0.7%**. An independent snapshot (CryptoSlate citing Glassnode, 26 Aug 2026) is about **0.70%** daily. **Do not teach “fees took over after the halving.”** Runes launched at the fourth halving; **20 Apr 2024** fee share hit **75.4%** of miner revenue (90-day post-halving share 12.6%) — a **spike**, not the 2025–2026 floor. 
 - So the trend is clear: the subsidy pillar shortens notch by notch, and **fees must sooner or later take over** as the main support. The question isn't "whether," but "can they catch it."
 
 ### ③ Is it dangerous now, and the real worry for the future
@@ -82,6 +82,7 @@ So the whole city is betting on one question: once the minting ends, will **this
     "“The security budget is only about how much BTC is mined.” — No. What actually matters is its fiat value. Long-run price appreciation can offset the halving of the subsidy, so the budget in dollars need not fall with each halving.",
     "“Bitcoin will solve this by adding ‘tail emission.’” — Extremely unlikely. The 21-million hard cap is near-sacrosanct, the bedrock of its value proposition; the community is betting on fees, not on new issuance.",
     "“Fees will surely make up the difference, no need to worry.” — No one can guarantee it. This is a real open question: fees may not be big enough, or may be too unstable (spiky fees can distort mining incentives). One shouldn't panic, nor dismiss it.",
+    "“Fees already took over after the 2024 halving.” — They did not. The Runes-day 75.4% was a spike; the 2026 baseline fee share is about 0.7% (btc.network, 31 Aug 2026). The subsidy is still the budget.",
   ],
 
   quiz: [
@@ -114,6 +115,7 @@ So the whole city is betting on one question: once the minting ends, will **this
   further: [
     { label: "Bitcoin Whitepaper · Section 6 (Incentive)", url: "https://bitcoin.org/bitcoin.pdf" },
     { label: "Carlsten et al.: On the Instability of Bitcoin Without the Block Reward", url: "https://www.cs.princeton.edu/~arvindn/publications/mining_CCS.pdf" },
+    { label: "btc.network security budget (verify live)", url: "https://btc.network/security-budget" },
     { label: "Lyn Alden: Bitcoin's Security Budget (overview)", url: "https://www.lynalden.com/bitcoin-security-budget/" },
   ],
 };

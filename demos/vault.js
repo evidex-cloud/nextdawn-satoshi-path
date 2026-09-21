@@ -7,14 +7,14 @@ export default function mount(root, lang) {
 
   root.innerHTML = `
     <div class="demo">
-      <div class="demo-head">🏰 ${en ? "Covenant Vault · Attaching Conditions to Coins" : "契约金库（Covenant Vault）· 给币加使用条件"}</div>
+      <div class="demo-head">🏰 ${en ? "PRETEND vault — not on Bitcoin mainnet" : "假装金库 —— 不在比特币主网"}</div>
       <label class="demo-switch"><input type="checkbox" id="vt-on" checked /> ${en ? "Enable vault (the covenant forces withdrawals through a 24-hour delay)" : "启用金库（契约强制提现走 24 小时延时）"}</label>
       <div class="demo-btns">
         <button class="demo-btn" id="vt-steal">${en ? "Thief starts a withdrawal with the stolen key" : "小偷用偷到的钥匙发起提现"}</button>
         <button class="demo-btn" id="vt-reset">${en ? "Reset" : "重置"}</button>
       </div>
       <div class="demo-log" id="vt-log"></div>
-      <p class="demo-tip">${en ? "A covenant restricts how a UTXO can be spent in the future. A vault is one example: a withdrawal must first enter a delay period, giving you time to claw it back with a recovery key, so even if a single hot key is stolen you don’t lose your coins. This kind of capability needs a new soft fork (such as the CTV / OP_VAULT proposals) and is still under discussion." : "契约（covenant）限制一个 UTXO 将来\"只能怎么花\"。金库就是一例：提现必须先进入延时期，你有时间用\"恢复钥匙\"夺回，于是单把热钥匙被偷也不至于丢币。这类能力需要新的软分叉（如 CTV / OP_VAULT 提案），仍在讨论中。"}</p>
+      <p class="demo-tip">${en ? "A covenant restricts how a UTXO can be spent in the future. A vault is one example: a withdrawal must first enter a delay period, giving you time to claw it back with a recovery key, so even if a single hot key is stolen you don’t lose your coins. PRETEND / NOT ON MAINNET. OP_VAULT was withdrawn May 2025; CTV is not activated as of 31 Aug 2026. This toggle is a teaching toy." : "契约（covenant）限制一个 UTXO 将来\"只能怎么花\"。金库就是一例：提现必须先进入延时期，你有时间用\"恢复钥匙\"夺回，于是单把热钥匙被偷也不至于丢币。假装 / 不在主网。OP_VAULT 已于 2025-05 撤回；截至 2026-08-31 CTV 未激活。这个开关只是教具。"}</p>
     </div>`;
 
   const log = root.querySelector("#vt-log");

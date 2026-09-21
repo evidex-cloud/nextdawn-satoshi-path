@@ -53,6 +53,7 @@ BIP32 has a clever asymmetry: **you can derive all receiving addresses from publ
 
 - **Hardened derivation.** Levels in a path marked with an apostrophe (like \`84'\`) use "hardened derivation." Ordinary (non-hardened) derivation has a weakness: **if a child private key leaks and the corresponding parent xpub happens to be available, the parent private key can be reverse-derived**, endangering the entire tree. Hardened derivation **deliberately doesn't use the parent public key** in its formula, thereby **cutting off this reverse-derivation chain** — so the levels near the tree root (purpose/coin/account) are usually hardened, isolating the risk inside each account (path details in Stage 7.3).
 - **Interoperability.** Because **BIP32/BIP39/BIP44** are all open standards, wallets of different brands follow the same algorithms and can recover the same seed from one another — you **can't be locked in** by any one wallet. This is the confidence that open standards give users: if a wallet company folds, your coins can still be retrieved with another brand's wallet.
+- **2026: the descriptor is the wallet.** From Bitcoin Core **30.0**, **BDB legacy wallets cannot be created or loaded**; descriptor wallets are the only Core wallet (\`migratewallet\` is the path). New Core wallets still default to **P2WPKH (BIP84 / bc1q)**, not Taproot. Miniscript policy wallets (Liana and others) already do inheritance/delays **without a covenant fork**. Details in the descriptors lesson of Stage 7.
 `,
 
   demo: "derivation-tree",

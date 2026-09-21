@@ -23,7 +23,7 @@ export default {
 - **① 单干为什么像买彩票——方差从哪来**
 - **② share 机制——用低难度哈希按比例证明出力**
 - **③ 结算方式与手续费——PPS 与 PPLNS 谁担风险**
-- **④ 集中化隐忧与 Stratum V2——把打包权还给矿工**
+- **④ 集中化隐忧：SV2 传输 ≠ Job Declaration，模板权才是风险**
 `,
 
   mechanics: `
@@ -52,10 +52,11 @@ export default {
 - **PPLNS（Pay Per Last N Shares）**：只在池子真的出块时才分配，按"最近 N 个 share"里你的占比算。运气风险由矿工共担，手续费更低，但短期收入仍有起伏。
 - **手续费**：池子抽 1%~3% 不等作为提供"稳定性服务"和承担风险的报酬。这就是你为"把彩票换成工资"付的保险费。
 
-### ④ 集中化隐忧与 Stratum V2
+### ④ 集中化隐忧：矿工能换池，模板权才是风险
 
-- **集中化隐忧**：少数大矿池掌握了全网很大比例算力。要分清两件事——**算力归矿工**（单个矿工随时能切换矿池），但**"选哪些交易打包"的决定权传统上归矿池**。后者才是真正的风险点：若某池长期逼近全网一半，它就有了审查交易、乃至 51% 攻击的能力（下一节）。
-- **Stratum V2**：新一代矿池协议，最重要的改进是引入"作业协商（Job Negotiation）"，让**单个矿工自己决定打包哪些交易**，而矿池只负责结算工资。这把交易选择权从矿池手里还给了成千上万的矿工，**在不牺牲稳定收入的前提下削弱集中化的危害**，是当前缓解矿池中心化的主要方向。
+- **谁占多少（7 日窗口，不要冻结成永恒排名）。** Simple Mining 表，源：[mempool.space](https://mempool.space/graphs/mining/pools)，**截至 2026-08-31 20:05 UTC**：Foundry USA **24.83%**、AntPool **18.62%**、F2Pool **14.55%**（前三约 **58%**）。其后 SpiderPool 9.21%、ViaBTC 7.66%、MARA Pool 5.43%；**OCEAN 3.10%**。核实时值：https://www.simplemining.io/bitcoin-mining-pools
+- **要分清两件事**：算力归**矿工**（随时可换池），**选哪些交易进块（模板）**传统上归矿池。后者才是审查面。OCEAN 用 **DATUM** 让矿工在本地全节点上构造模板，ASIC 仍讲 Stratum V1——DATUM **不是** Stratum V2。约 3% 份额意识形态意义大、经济份额小。
+- **Stratum V2 不要把“传输”和“Job Declaration”混成一句。** **SV2 传输**（加密、认证、只挖块头）已经上线。BraiinsOS+ 原生；AxeOS/ESP-Miner 自 2026-06 的 v2.14.0 原生。多数库存固件仍是 SV1，需要 SRI 翻译代理。**Job Declaration**（矿工自己组模板）：主网第一块 **955,318，2026-06-25**，DMND + GoMining。仍是手工拼起来的节点 + Template Provider + JDC，实际对着一家 JD 矿池（DMND），消费级固件自己不做 JD。Bitcoin Core **拒绝内嵌 SV2**；改为在 **30.0** 提供通用 **IPC mining 接口**（Cap’n Proto），让模板提供方对接未打补丁的 Core。工作组成员入会 ≠ 生产级 JD。矿工能换池，**不能**因此假装模板权已经民主化。
 `,
 
   demo: "variance",
@@ -70,7 +71,7 @@ export default {
     "“加入矿池能提高你的总收益。” —— 长期期望基本不变（还要扣点手续费）；矿池降低的是收入方差，不是提高期望。",
     "“矿池拥有矿工的币或算力。” —— 矿池负责派活与结算，但矿工随时可切换矿池；它不持有你的币。",
     "“矿池份额（share）也是有效区块。” —— 不是。share 是难度更低的“工作量证明”，仅用于向池子证明贡献；只有极少数 share 同时达到全网难度才成为真区块。",
-    "“矿池集中化不影响安全。” —— 有影响。真正的风险点是矿池掌握‘交易打包权’；单个矿池若长期逼近全网一半算力，会引发审查与 51% 担忧（Stratum V2 试图把打包权还给矿工）。",
+    "“矿池集中化不影响安全。” —— 有影响。真正的风险点是矿池掌握交易模板权；矿工能换池，不等于模板已经民主化。SV2 传输已上线，Job Declaration 仍小众（2026-06-25 第一块）。",
     "“干旱期越久，越快就要中了。” —— 不会。挖矿是无记忆的泊松过程，每次哈希独立，过去的失败不提高下一次的命中概率。",
   ],
 
@@ -89,9 +90,9 @@ export default {
     },
     {
       q: "关于矿池集中化，正确的是？",
-      options: ["完全没有风险", "单个矿池若逼近全网一半算力，会引发审查与 51% 担忧", "矿池拥有矿工的币", "集中化能提高收益"],
+      options: ["完全没有风险", "矿工可换池，但交易模板权传统上在矿池；SV2 传输已上线，Job Declaration 仍小众", "矿池拥有矿工的币", "Stratum V2 等于所有矿工已经自己选交易"],
       answer: 1,
-      explain: "算力过度集中是真实的安全与去中心化隐忧。",
+      explain: "真正的风险是模板权。SV2 传输 ≠ Job Declaration（2026-06-25 才出第一块 JD 主网块，仍小众）。",
     },
     {
       q: "单独挖矿（solo）相比矿池，特点是？",
@@ -103,6 +104,8 @@ export default {
 
   further: [
     { label: "learnmeabitcoin：Mining pools", url: "https://learnmeabitcoin.com/technical/mining/" },
+    { label: "矿池份额（7 日，核实时值）", url: "https://www.simplemining.io/bitcoin-mining-pools" },
+    { label: "Stratum V2 部署跟踪", url: "https://d-central.tech/stratum-v2-deployment-tracker/" },
     { label: "维基百科：Mining pool", url: "https://en.wikipedia.org/wiki/Mining_pool" },
   ],
 };

@@ -61,6 +61,7 @@ So a "2-input, 2-output" SegWit transaction ≈ 68×2 + 31×2 + 10 ≈ **208 vB*
 - **Use SegWit / Taproot addresses**: enjoy the witness discount, and the vByte of an equivalent transaction is directly a notch smaller (computed in ② and ③).
 - **Manage your UTXOs well, don't hoard a pile of fragments**: the more inputs, the larger and more expensive the transaction. When the network is idle and fee rates are low (e.g. single-digit sat/vB), you can **consolidate** a pile of small coins into one or two large UTXOs, saving the cost of spending them later (the "dust" problem from Stage 4.1).
 - **Pick low-fee-rate windows**: the fee rate is an **auction** — miners prioritize transactions that bid high, so it's expensive during congestion and dirt cheap when idle. Use mempool to watch real-time fee rates; for non-urgent transfers, waiting for an idle window can make a tenfold-plus difference.
+- **Do not treat 1 sat/vB as an eternal floor.** Bitcoin Core **30.0** (Apr 2025) set default \`-minrelaytxfee\` / incremental relay to **0.1 sat/vB** ([Core 30.0](https://bitcoincore.org/en/releases/30.0/)). The old “minimum 1 sat/vB” folklore is not Core’s 2026 default. A wallet’s own mintxfee can still be higher; miners can also include valid lower-feerate transactions (policy ≠ consensus — Stage 6).
 `,
 
   demo: "fee-estimator",

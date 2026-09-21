@@ -49,7 +49,7 @@ Since no company makes the call, improvements rely on an open, transparent propo
 - **Anyone can write a BIP**, discuss it in a public repository, get it a number, provide a reference implementation, and submit it for the whole community to review.
 - BIPs come in three kinds: **Standards Track** (changing the protocol itself, e.g. a new address type), **Informational** (design guidelines), and **Process** (the governance process itself).
 - **A number ≠ being in effect.** Getting a number is only "on the record"; it's still far from going live — it must be thoroughly discussed by the community, given a reliable implementation, and then go through an activation process. Many BIPs remain in the draft stage forever.
-- **BIPs you've already used**: BIP32/39/44 (HD wallets and mnemonics, Stages 7.1–7.3), BIP141 (SegWit), BIP340–342 (Taproot), BIP174 (PSBT, Stage 7.4), BIP125 (RBF, Stage 6.3).
+- **BIPs you've already used**: BIP32/39/44 (HD wallets and mnemonics, Stages 7.1–7.3), BIP141 (SegWit), BIP340–342 (Taproot), BIP174 (PSBT, Stage 7.4), BIP125 (historical opt-in RBF signal; current Core default is full RBF, see Stage 6.3).
 
 ### ④ Who decides: economic consensus and conservatism
 
@@ -58,7 +58,8 @@ The final say lies neither with developers nor with miners, but with the **"econ
 - **Developers** can only write code and propose ideas; they can't force anyone to run it (callback to Stage 6.2: the rules are enforced by full nodes).
 - **Miners** have hash power, but hash power only decides "who mines a block first," not "which rules are valid" — the non-compliant blocks they produce are rejected by full nodes.
 - **What truly counts are the economic nodes**: the full nodes run by exchanges, merchants, wallets, and self-custodians that "settle in real money." A change only takes hold when the **economic majority voluntarily upgrades and enforces it** (this also explains the 2017 SegWit tug-of-war: in the end the user-activated soft fork, UASF, pushed the situation forward).
-- **Why does Bitcoin change so slowly and stay so conservative?** Because it carries enormous value, **security and stability always come before new features**. Any change must assume "it could be attacked, it could have a bug" — better slow than wrong. "Being hard to change" is itself one source of its credibility as money — a currency that no one can unilaterally tamper with is the kind worth holding long-term.
+- **The 2026 counter-exhibit: BIP-110.** A user-activated attempt to constrain non-financial data. Mandatory signaling opened at **block 961,632 on 8 Aug 2026**. Enforcing nodes rejected a non-signaling block and followed a minority chain that produced **two blocks and stalled**. Peak miner support reported ~2.53% vs a 55% threshold. **The economically relevant chain did not pause; Bitcoin did not fork.** Miners signal; nodes enforce. A UASF without hashrate is two dead blocks — not the same story as 2017 SegWit, which already had broad consensus and used UASF to push activation. https://www.simplemining.io/insights/post/bip-110
+- **Why does Bitcoin change so slowly and stay so conservative?** Because it carries enormous value, **security and stability always come before new features**. The last consensus upgrade is still **Taproot, 14 Nov 2021**. Any change must assume "it could be attacked, it could have a bug" — better slow than wrong.
 `,
 
   demo: "fork-sim",
@@ -100,6 +101,12 @@ The final say lies neither with developers nor with miners, but with the **"econ
       options: ["Developers deciding", "Whether the economic majority who run nodes voluntarily adopt it", "Who has the most hash power", "The size of the BIP number"],
       answer: 1,
       explain: "Callback to 2.4: the rules are enforced jointly by the network's validators.",
+    },
+    {
+      q: "What did BIP-110 in August 2026 demonstrate?",
+      options: ["Bitcoin forked", "A UASF without enough hashrate stalls on a minority ledger; miners signal, nodes enforce", "Miner votes can change consensus", "Core release notes announced a fork"],
+      answer: 1,
+      explain: "The enforcing chain stalled after two blocks. The economically relevant chain did not pause.",
     },
   ],
 

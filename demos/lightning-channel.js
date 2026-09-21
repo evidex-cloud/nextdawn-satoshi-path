@@ -18,7 +18,7 @@ export default function mount(root, lang) {
         <button class="demo-btn" id="ln-close">${en ? "Close channel and settle on-chain" : "关闭通道并上链结算"}</button>
       </div>
       <div class="demo-meta" id="ln-status"></div>
-      <p class="demo-tip">${en ? "Payments back and forth inside the channel are instant, nearly free, and stay off-chain—only opening and closing the channel land on the main chain. Thousands of small payments take up just 2 main-chain transactions." : "通道内来回付款即时、几乎零费、且不上链——只有\"开通道\"和\"关通道\"这两笔落到主链。成千上万笔小额，只占用主链 2 笔。"}</p>
+      <p class="demo-tip">${en ? "This slider is NOT the security model: no HTLC, no revocation, no force-close vs penalty. Real channels have inbound liquidity, routing/LSP fees, and a unilateral close that is not the penalty." : "这个滑条不是安全模型：没有 HTLC、没有撤销、没有强制关闭 vs 惩罚。真实通道还有入站流动性、路由/LSP 费；单方面关闭 ≠ 惩罚。"}</p>
     </div>`;
 
   function paint() {

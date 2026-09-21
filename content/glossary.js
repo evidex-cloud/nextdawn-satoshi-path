@@ -252,4 +252,45 @@ export const GLOSSARY = [
     zh: { terms: ["后量子密码", "抗量子密码"], def: "为抵御量子计算机而设计的新一代密码算法。比特币未来或通过软分叉引入它们来保护资金安全。" },
     en: { terms: ["post-quantum cryptography", "post-quantum"], def: "A new generation of cryptographic algorithms designed to withstand quantum computers. Bitcoin may adopt them via a future soft fork to keep funds secure." },
   },
+
+  {
+    zh: { terms: ["全量 RBF", "full RBF"], def: "节点对替换交易不再要求 BIP125 的 nSequence 信号：只要新交易让 mempool 费率图更好就可以替换。Core 28.0 默认打开，29.0 起选项删除，不能关闭。BIP125 选择加入不是当前 Core 默认。" },
+    en: { terms: ["full RBF", "full-RBF"], def: "Nodes no longer require BIP125 nSequence signaling to replace a transaction: a replacement is accepted if it strictly improves the mempool feerate diagram. Default on in Core 28.0; the option was removed in 29.0. BIP125 opt-in is not current Core default." },
+  },
+  {
+    zh: { terms: ["集群 mempool", "cluster mempool"], def: "Core 31.0 交付的 mempool 模型：去掉祖先/后代数量限制，按即将被一起挖走的“块（chunk）”费率排序。默认集群上限 64 笔、101 kB vsize。CPFP carve-out 已删除。" },
+    en: { terms: ["cluster mempool"], def: "The mempool model shipped in Core 31.0: ancestor/descendant count limits are gone; ordering is by chunk feerate (the set that would be mined together). Default cluster limits 64 transactions and 101 kB vsize. The CPFP carve-out is removed." },
+  },
+  {
+    zh: { terms: ["TRUC", "v3 交易"], def: "BIP431：确认前拓扑受限的 v3 交易政策（约 10 kvB、受限未确认图、sibling eviction），用来堵住合约协议里的 pinning / replacement cycling。常与 P2A 锚点和包中继一起用。政策，不是共识。" },
+    en: { terms: ["TRUC", "v3 transactions"], def: "BIP431: topology-restricted until confirmation (about 10 kvB, restricted unconfirmed graphs, sibling eviction), used to block pinning and replacement cycling in contract protocols. Often paired with P2A anchors and package relay. Policy, not consensus." },
+  },
+  {
+    zh: { terms: ["输出描述符", "描述符"], def: "一段字符串，完整描述钱包用哪把钥匙、哪条派生、哪一种脚本模板（如 wpkh 或 tr）。Core 30.0 起描述符钱包是唯一的 Core 钱包，BDB 遗留钱包不能创建也不能加载。" },
+    en: { terms: ["output descriptor", "descriptors", "descriptor"], def: "A string that fully describes which keys, which derivation, and which script template a wallet uses (for example wpkh or tr). From Core 30.0, descriptor wallets are the only Core wallet; BDB legacy wallets cannot be created or loaded." },
+  },
+  {
+    zh: { terms: ["静默付款", "silent payments"], def: "BIP352：一个静态地址，链上每个输出却是唯一的 P2TR。规范存在；Bitcoin Core 尚未交付发送/接收。不要教成 Core 默认。" },
+    en: { terms: ["silent payments", "silent payment"], def: "BIP352: a static address whose on-chain outputs are unique P2TR. The spec exists; Bitcoin Core has not shipped sending or receiving. Do not teach it as a Core default." },
+  },
+  {
+    zh: { terms: ["ETF", "ETP", "现货 ETF"], def: "交易所交易的份额，代表对一家托管比特币的信托的索取权，不是你能签名的 UTXO。以 IBIT 为例：不是 1940 年法案基金；主托管 Coinbase Custody。份额 ≠ 钥匙。" },
+    en: { terms: ["ETF", "ETP", "spot ETF"], def: "Exchange-traded shares that are a claim on a trust holding bitcoin, not a UTXO you can sign. IBIT, for example, is not a 1940 Act fund; primary custodian Coinbase Custody. Shares are not keys." },
+  },
+  {
+    zh: { terms: ["Runes"], def: "2024-04-19 减半当天推出的 OP_RETURN 元协议，用来在比特币上发行同质化“符文”。当天手续费一度占矿工收入 75.4%，是尖峰，不是 2026 年的常态。" },
+    en: { terms: ["Runes"], def: "An OP_RETURN meta-protocol launched at the 19 Apr 2024 halving for issuing fungible “runes” on Bitcoin. Fees were 75.4% of miner revenue that day — a spike, not the 2026 baseline." },
+  },
+  {
+    zh: { terms: ["Slipstream"], def: "MARA 矿池的带外提交通道：把交易直接交给矿池，绕过公共 mempool。2024-02 上线，2026-08-03 起对公众无许可开放。政策绕过，不是共识变更。" },
+    en: { terms: ["Slipstream"], def: "MARA pool’s out-of-band submission path: send a transaction directly to the pool, skipping the public mempool. Launched Feb 2024; opened permissionless/public 3 Aug 2026. A policy bypass, not a consensus change." },
+  },
+  {
+    zh: { terms: ["DATUM"], def: "OCEAN 矿池的模板方案：矿工跑本地全节点和网关自己组块，ASIC 仍说 Stratum V1。它不是 Stratum V2。OCEAN/DATUM 七日份额约 3.10%（mempool.space，2026-08-31）。" },
+    en: { terms: ["DATUM"], def: "OCEAN pool’s template path: the miner runs a local full node and gateway to build templates while ASICs still speak Stratum V1. It is not Stratum V2. OCEAN/DATUM ~3.10% of 7-day share (mempool.space, 31 Aug 2026)." },
+  },
+  {
+    zh: { terms: ["Job Declaration", "Stratum V2"], def: "不要把 SV2 传输层和 Job Declaration 混为一谈。SV2 传输（加密、认证、只挖头）已上线；Job Declaration（矿工自己组模板）首次主网块是 2026-06-25 的 955318，仍小众（DMND）。Core 拒绝内嵌 SV2，30.0 改为通用 IPC 挖矿接口。" },
+    en: { terms: ["Job Declaration", "Stratum V2", "SV2"], def: "Do not conflate SV2 transport with Job Declaration. SV2 transport (encryption, auth, header-only mining) is live; Job Declaration (miner-built templates) saw its first mainnet block 955318 on 25 Jun 2026 and is still niche (DMND). Core rejected embedding SV2 and shipped a generic IPC mining interface in 30.0 instead." },
+  },
 ];

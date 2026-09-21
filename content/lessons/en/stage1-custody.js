@@ -19,7 +19,7 @@ Sound familiar? This is exactly the old problem of **fiat and bank deposits** fr
 - **① Coins on an exchange are just an IOU — the private keys aren't in your hands**
 - **② The three risks of custody — freezing, misappropriation, blow-up**
 - **③ What self-custody gains you, and what it costs you — from counterparty risk to self-custody risk**
-- **④ Division of labor in practice — exchanges to trade, self-custody to lock in your gains**
+- **④ Division of labor in practice — exchange, spot ETF, self-custody: three paths**
 `,
 
   mechanics: `
@@ -47,18 +47,27 @@ Leaving coins on a platform means you bear three typical risks at once:
 - **What you give up**: you go from "**counterparty risk**" (fearing the platform) to "**self-custody risk**" (fearing yourself). Now what you fear is losing your seed phrase, being phished, or your backup burning in a fire or soaking in water.
 - So self-custody isn't "zero risk" — it moves the risk from a third party you **can't control** to yourself, whom you **can control through good habits.** This is exactly why the backup and anti-scam habits in the next lesson (Stage 1.5) are **required coursework** for self-custody.
 
-### ④ Division of labor in practice: exchanges to trade, self-custody to lock in your gains
+### ④ Division of labor: exchange, spot ETF, self-custody
 
-The two aren't either/or but a **division of labor**:
+These are **three different ways to hold exposure**, not substitutes that cancel each other:
 
-| Dimension | Exchange (custodial) | Self-custody |
-| --- | --- | --- |
-| Who holds the private keys | The platform | You yourself |
-| Main risk | Freezing, misappropriation, blow-up | Losing them yourself or being scammed |
-| Best for | Trading, short-term turnover, small amounts | Long-term holding, larger amounts |
+- **Who holds the keys**
+  - Exchange: the platform.
+  - Spot bitcoin ETP (iShares **IBIT** as the exhibit): you hold **shares, not a UTXO**. The trust's bitcoin sits in custodial cold vaults — the prospectus names **Coinbase Custody Trust Company, LLC** as bitcoin custodian and **Anchorage Digital Bank N.A.** as additional custodian (as of that date holdings were still at Coinbase and the sponsor had no plans to move). Cash: BNY Mellon. IBIT is **not** a 1940 Act fund and **not** a CEA commodity pool. Source: SEC 424(b)(3) 31 Jul 2025 https://www.sec.gov/Archives/edgar/data/1980994/000143774925024228/bit20250731_424b3.htm
+  - Self-custody: you.
+- **Main risk**
+  - Exchange: freeze, misappropriation, blow-up (Mt. Gox, FTX).
+  - ETP: brokerage/custody concentration, the sponsor fee, and forks/airdrops **abandoned** (no IR digital assets). Shares trade on NASDAQ; creation/redemption is an authorized-participant basket (40,000 shares), not you clicking send on-chain.
+  - Self-custody: losing keys or being scammed.
+- **Best for**
+  - Exchange: trading, short-term turnover.
+  - ETP: how most new RIA / brokerage capital holds BTC — **shares, not \`bc1\` keys**.
+  - Self-custody: long-term holding, censorship resistance, no counterparty.
 
-- **A typical flow**: **buying / depositing** on an exchange is convenient, but after you buy — especially as the amount grows — **withdrawing the coins to a wallet whose private keys you control** (a hardware wallet for large amounts) is what truly locks in your gains.
-- **On "Proof of Reserves"**: the industry uses it to self-attest that a platform really holds full reserves. But it can only prove "there were this many coins on-chain at one moment" — it can't prove the platform isn't simultaneously carrying enormous liabilities, nor can it stop later misappropriation. **It eases information opacity but can't eliminate the fundamental risk of custody.** The only real cure is still: hold your own private keys.
+**Do not print a live AUM.** Prospectus “summary financial condition”: NAV of the Trust **$74,198,915,391** as of **27 Jun 2025**. Yahoo Finance net assets **$46.52B** as of trailing-returns date **28 Aug 2026** (https://finance.yahoo.com/quote/IBIT/). They move with BTC price. **Do not average them. Do not invent a 31 Aug 2026 print.**
+
+- **Typical self-custody flow**: buy on an exchange, withdraw to a wallet whose keys you control (hardware for large amounts).
+- **Proof of Reserves** only shows coins on-chain at one moment. An ETP prospectus likewise does **not** turn shares into keys.
 `,
 
   demo: "custody-scenario",
@@ -106,10 +115,18 @@ Self-custody is moving the gold bars back into **your own home safe**: no one ca
       answer: 1,
       explain: "Proof of Reserves eases information opacity but can't eliminate the fundamental risk of custody — the only real cure is holding your own private keys.",
     },
+    {
+      q: "When you buy a spot bitcoin ETP like IBIT, what do you hold?",
+      options: ["A UTXO you can broadcast and spend", "Trust shares: the coins sit with Coinbase Custody (and similar); shares ≠ bitcoin, forks are abandoned", "A private key issued by Anchorage", "A 1940 Act mutual fund"],
+      answer: 1,
+      explain: "IBIT is not a 1940 Act fund. Keys are in the custodian's vault. Do not blend AUM figures from two dates.",
+    },
   ],
 
   further: [
     { label: "Wikipedia: Mt. Gox", url: "https://en.wikipedia.org/wiki/Mt._Gox" },
     { label: "Wikipedia: Bankruptcy of FTX", url: "https://en.wikipedia.org/wiki/Bankruptcy_of_FTX" },
+    { label: "IBIT product page", url: "https://www.ishares.com/us/products/digital-assets" },
+    { label: "IBIT 424(b)(3) prospectus 31 Jul 2025", url: "https://www.sec.gov/Archives/edgar/data/1980994/000143774925024228/bit20250731_424b3.htm" },
   ],
 };

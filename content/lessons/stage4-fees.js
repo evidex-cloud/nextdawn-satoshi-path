@@ -61,6 +61,7 @@ SegWit 之后，交易数据分成两部分：**基础数据**（版本、输入
 - **用 SegWit / Taproot 地址**：享见证折扣，等价交易的 vByte 直接小一截（②③ 已算）。
 - **管理好 UTXO，别囤一堆碎币**：输入越多、交易越大越贵。网络空闲、费率低（如个位数 sat/vB）时，可以把一堆零钱**合并（consolidate）**成一两个大 UTXO，省下将来动它们的钱（阶段 4.1 的"粉尘"问题）。
 - **挑费率低的时段**：费率是一场**竞价**——矿工优先打包出价高的交易，拥堵时贵、空闲时白菜价。用 mempool 看实时费率，不急的转账等空闲时段，能差出十几倍。
+- **别把 1 sat/vB 当成永恒地板。** Bitcoin Core **30.0**（2025-04）把默认 \`-minrelaytxfee\` / incremental relay 调到 **0.1 sat/vB**（[Core 30.0](https://bitcoincore.org/en/releases/30.0/)）。旧课里的「最低 1 sat/vB」是过时的民俗，不是 2026 年 Core 默认。钱包自己的 mintxfee 仍可更高；矿工也可以打包更低费率的有效交易（政策 ≠ 共识，见阶段 6）。
 `,
 
   demo: "fee-estimator",

@@ -2,13 +2,12 @@ export default {
   id: "quantum-threat",
   stage: 9,
   order: 6,
-  title: "量子计算与比特币：威胁有多近？",
-  titleEn: "Quantum Computing & Bitcoin: How Real Is the Threat?",
+  title: "Quantum Computing & Bitcoin: How Close Is the Threat?",
   difficulty: 3,
   prereqs: ["signatures", "keys-addresses"],
 
   oneLiner:
-    "A quantum computer will not “steal all of Bitcoin overnight.” The real danger targets only one thing — coins whose public key is already exposed on-chain (reused addresses, ancient P2PK outputs, Taproot key-path payments, and transactions sitting unconfirmed in the mempool). Hashes stay safe; signatures are the soft spot. And a machine that can actually break signatures is still decades out. Bitcoin has both the time and the means (a soft fork to post-quantum signatures) to prepare.",
+    "A quantum computer will not “steal all of Bitcoin overnight.” The real danger targets only one thing — coins whose public key is already exposed on-chain (reused addresses, ancient P2PK outputs, Taproot key-path payments, and transactions sitting unconfirmed in the mempool). Hashes stay safe; signatures are the soft spot. There is **no known CRQC in 2026**. Do not treat vendor roadmaps or NIST's 2035 ECDSA phase-out as a Bitcoin countdown. Bitcoin has means to prepare (proposed soft forks), but BIP360/361 are **not consensus and have no schedule**.",
 
   intuition: `
 The moment the words "quantum computing" appear, the headlines start shouting "Bitcoin is doomed." The truth is far calmer — and far more interesting.
@@ -49,23 +48,24 @@ Carry that distinction onto the chain and the conclusion is sharp: **coins prote
   - **Taproot key-path outputs**: in a P2TR (the Taproot of Stage 8) key-path spend, **the public key appears directly in the address itself.** By design this buys efficiency and privacy — at the cost of the public key no longer being veiled by a hash.
   - **Transactions sitting in the mempool**: in a transaction you've just broadcast but that isn't yet mined, the public key and signature are **already public.** A fast enough quantum machine could, in theory, derive the private key **before that transaction confirms**, build a competing transaction sweeping the coins to itself, and jump the queue with a higher fee — a race of "confirmation vs. cracking."
 
-- **The size of the surface**: combined estimates put **a few million BTC (~25% of supply)** in addresses with **exposed public keys** (reused addresses + ancient P2PK + Taproot, etc.). That is what quantum can actually target; the larger remainder of never-reused coins stays behind the hash wall.
+- **The size of the surface (label as author claim, not an independent audit)**: BIP361's authors claim that as of **1 Mar 2026**, **more than 34% of bitcoin** had revealed a pubkey (https://bitcoin.org/bip/361/). Do not keep the old lesson's “~25%” as a measurement. Taproot key-path outputs put a pubkey in the scriptPubKey **by design**; LN/BitVM/Ark lean on it — “just don't use Taproot” is not a migration plan.
 
 ### ③ How close, how urgent: how far today's machines are
 
 Before panicking, look at the orders of magnitude. Here you must separate two kinds of "qubit":
 
 - **Physical qubits vs. logical qubits**: physical qubits on real hardware are **extremely noisy** and error-prone; to run a useful long computation you must use **error correction** to "bundle" many physical qubits into one stable **logical qubit** — often on the order of **a thousand physical qubits per logical qubit.**
-- **Where we are today (2026)**: the leading edge sits at **a few hundred to low-thousands of noisy physical qubits**, far short of the fidelity needed for large-scale error correction.
-- **What breaking secp256k1 takes**: mainstream estimates call for a **fault-tolerant** machine with **thousands of logical qubits** — which translates to **millions of physical qubits** plus full error correction. Such a "cryptographically-relevant quantum computer (CRQC)" is widely estimated to be **10 to 30+ years** away, deeply uncertain, with no one able to name a date.
-- **So: not imminent, but preparation must start early.** Two reasons make "prepare now" the rational choice. First, coins can **lie exposed in an address for decades** — waiting until the machine exists is too late. Second, Bitcoin's mission is to **store value across time**; the ledger is meant to live for decades or centuries — a chain built to last must complete its defensive upgrade before the threat materializes. It's the same logic as buying insurance early.
+- **No CRQC is known to exist in 2026.** BIP360.org's “2–5 years” language is **advocacy**, not a measurement. NIST's 2035 ECDSA phase-out is a **planning** document, not a Bitcoin countdown clock.
+- Wallet and exchange lag is measured in years, so **starting migration research now** is rational; do **not** teach “Satoshi's coins get stolen next year” or “BIP361 is scheduled.” Freezing unmigrated coins is a **governance** fight, not a done deal.
 
 ### ④ How the community should respond: post-quantum cryptography and the "lost coins" dilemma
 
 The good news: the response path is fairly clear, and only the last piece is a genuinely thorny political problem.
 
-- **Post-quantum cryptography (PQC) is already standardized**: in **2024** NIST formally standardized a set of **quantum-resistant signature schemes** — **ML-DSA (a.k.a. Dilithium), SPHINCS+, and Falcon.** Their security does not rest on the elliptic-curve discrete log, so Shor is useless against them.
-- **Bitcoin can upgrade via a soft fork**: it's entirely feasible to add a **quantum-resistant signature / address type** through a **soft fork (Stage 6.4)**, letting users **actively migrate** funds to safe addresses. This route is technically sound and is exactly the active research direction today (several proposals are circulating, e.g. new quantum-resistant output types).
+- **NIST 2024 standardized signatures:** **ML-DSA (FIPS 204, Dilithium)** and **SLH-DSA / SPHINCS+ (FIPS 205)**. Do not treat Falcon as FIPS-standardized unless you verify — it is the odd one out in this course. Shor is useless against them.
+- **BIP360 P2MR** (Pay-to-Merkle-Root): P2TR-like **without the key-path**; it does not by itself add PQ signatures — it is a hook so PQ spend paths can be added later. **Proposal, not consensus.** https://bip360.org/
+- **BIP361**: informational soft-fork *plan* (assigned 11 Feb 2026, Draft): Phase A stop sending to quantum-vulnerable scripts; Phase B tighten ECDSA/Schnorr verification. Explicitly confiscatory-adjacent for coins that cannot prove a knowledge asymmetry (P2PK / Satoshi-era). **Draft, not activated, no countdown.** https://bitcoin.org/bip/361/
+- Bitcoin **can** later soft-fork a quantum-resistant output type. Interactive migration is still years of wallet/exchange work.
 - **Mitigation available right now**: **don't reuse addresses.** Use a fresh address for every change output and every receipt, and the public key stays hidden behind a hash — this one habit keeps the vast majority of your own coins out of Shor's range. It's a defense anyone can apply today, at zero cost.
 - **The genuinely hard part: coins whose public keys are already exposed and that no one can ever move again.** Ancient P2PK outputs, wallets with lost private keys, Satoshi's ~million coins — their public keys have long been public, yet **no one can migrate them to safety anymore.** When a CRQC arrives, these coins become, in theory, an ownerless treasure: "whoever computes the private key first can take them." This drops the community into a **debate with no clean answer**: should consensus rules **freeze / burn** these exposed, clearly abandoned coins, lest a quantum attacker loot them and shock the market and trust? Freezing other people's coins violates Bitcoin's permissionless, seizure-resistant spirit; doing nothing risks a systemic shock. It's an open question tangled with technology, ethics, and game theory — still at the frontier of active research and community debate.
 `,
@@ -82,11 +82,11 @@ So the charm is absurdly simple: **don't reuse the same safe.** Use a fresh safe
 `,
 
   misconceptions: [
-    "“The moment a quantum computer appears, it will instantly steal all of Bitcoin.” — No. Only coins with an already-exposed public key (~25%) are at risk, and a machine that can actually break them is far from being built; never-reused addresses are shielded by hashing.",
+    "“The moment a quantum computer appears, it will instantly steal all of Bitcoin.” — No. There is no known CRQC. Only coins with exposed pubkeys are a long-exposure risk; BIP361 authors claim >34% as of 1 Mar 2026 (author claim, not an independent audit).",
     "“Quantum computing will break SHA-256 and collapse mining and the ledger.” — No. Grover gives only a square-root speedup, shaving 256 bits to about 128, which stays safe; mining is only mildly affected. Shor breaks signatures, not hashes.",
-    "“There are already quantum computers that can break Bitcoin.” — There aren't. Today we have only a few hundred to a few thousand noisy physical qubits; breaking secp256k1 needs thousands of logical qubits (millions of physical qubits + error correction), widely estimated 10–30+ years out.",
+    "“There are already quantum computers that can break Bitcoin.” — There is no known CRQC. Vendor roadmaps and NIST 2035 planning are not a Bitcoin countdown.",
     "“It's all going to be broken anyway, so changing addresses won't save you.” — Quite the opposite. Not reusing addresses, keeping the public key hidden behind a hash, is a defense you can apply today and is extremely effective.",
-    "“Bitcoin is helpless against quantum and is doomed to obsolescence.” — Wrong. It can soft-fork to NIST-standardized quantum-resistant signatures (ML-DSA / SPHINCS+ / Falcon), and users can then migrate their coins to safe addresses.",
+    "“Bitcoin is helpless against quantum and is doomed to obsolescence.” — Wrong. NIST standardized ML-DSA (FIPS 204) and SLH-DSA (FIPS 205). BIP360/361 are drafts, not a scheduled consensus change.",
   ],
 
   quiz: [
@@ -113,15 +113,15 @@ So the charm is absurdly simple: **don't reuse the same safe.** Use a fresh safe
       explain: "A normal address publishes only a hash of the public key on-chain; the full public key is revealed only when you spend. Never-spent = the public key is still hidden behind a hash.",
     },
     {
-      q: "Why is the quantum threat “not imminent, yet still needs early preparation”?",
+      q: "Why is the quantum threat “not on a countdown, yet still needs early migration research”?",
       options: [
         "Because a quantum computer can never be built",
-        "Because breaking it needs thousands of logical qubits (estimated 10–30 years out), but coins lie exposed for decades and the chain must last — so we must upgrade ahead of time",
+        "Because there is no known CRQC in 2026, but wallet/exchange lag is measured in years; BIP360/361 are drafts, not a schedule",
         "Because SHA-256 is about to be broken",
-        "Because today's machines can already break it; no one has just bothered yet",
+        "Because BIP361 has already activated",
       ],
       answer: 1,
-      explain: "Today's machines fall far short; but exposed coins can sit for decades, and value is meant to be stored across time, so defending early is the rational move.",
+      explain: "Do not treat advocacy timelines as measurements. Freezing unmigrated coins is a governance fight, not a done deal.",
     },
     {
       q: "What effective defense can an individual apply today against the quantum threat?",

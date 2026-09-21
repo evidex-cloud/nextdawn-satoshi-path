@@ -20,7 +20,7 @@ The most compelling use case is the **vault**:
 
 Simulate one on the right: open/close a vault and see what happens after the thief initiates a withdrawal.
 
-But greater power also means greater risk (easier to get wrong, potential impact on fungibility), so proposals like this (e.g. **CTV / OP_VAULT**) are to this day **still under discussion, not yet enabled** — which is exactly how Bitcoin demonstrates its **careful evolution.** This lesson covers both "what covenants can do" and, more so, "why Bitcoin would rather go slow."
+But greater power also means greater risk (easier to get wrong, potential impact on fungibility), so these proposals are to this day **not enabled on mainnet** (OP_VAULT was withdrawn; CTV is not activating in 2026) — which is exactly how Bitcoin demonstrates its **careful evolution.** This lesson covers both "what covenants can do" and, more so, "why Bitcoin would rather go slow."
 
 **In this lesson we break "covenants and evolution" into four pieces:**
 
@@ -57,14 +57,16 @@ The value of covenants goes far beyond vaults, but every bit of capability carri
 - **Cost two · fungibility concerns**: if a coin can have "how it must be spent in the future" attached to it, might there appear **"tainted/locked" coins** — coins forced to only transfer to a whitelist, say, or stamped with an indelible mark? This would harm **fungibility** (callback 9.1: good money should have every unit be equal and interchangeable). This is one of the opponents' core worries.
 - That is why the community will **re-evaluate each specific proposal for years**, weighing whether "the benefits it unlocks" outweigh "the risk surface it opens."
 
-### ④ Why it still isn't enabled: better slow than messy
+### ④ Why it still isn't enabled: the timeline as of 31 Aug 2026 is still “not on mainnet”
 
-The story of covenants is, in the end, a lesson on **how Bitcoin evolves** (callback 6.4):
+The story of covenants is a lesson on **how Bitcoin evolves** (callback 6.4). **The last consensus change remains Taproot, 14 Nov 2021.**
 
-- **An extremely prudent process**: anyone can propose a **BIP** (such as **BIP119 / CTV**, **OP_VAULT**, etc.), but to actually land it must pass **long-term public review, a reference implementation, and broad testing**, and finally be a **soft fork voluntarily adopted by the economic majority** running nodes — no one can force it through (callback 8.1's lesson from the scaling war: even miner hashrate couldn't force things through).
-- **Years of debate is the norm, not the exception**: CTV was proposed years ago and is still being debated back and forth — "whether to do it, which scheme, whether the risk is small enough." To outsiders it looks "absurdly slow," but this is precisely a **feature, not a flaw.**
-- **Why it must be this slow**: Bitcoin is a monetary system that is **globally shared, carries trillions in value, and whose changes are nearly irreversible.** Once something added turns out to be flawed, the loss can't be undone. So its default stance is that **stability and security outweigh new features** — "**better one fewer feature than one more vulnerability.**"
-- Its moat has never been only cryptography, but this **social consensus that "any change must convince almost everyone, and better slow than messy."** Covenants may someday be enabled in some most-restrained form, but the long review road they have walked (and are still walking) is itself the best footnote to Bitcoin's security philosophy.
+- **OP_VAULT (BIP 345) was withdrawn May 2025**, superseded by OP_CHECKCONTRACTVERIFY (BIP 443). Not activated.
+- **CTV (BIP 119) is not activating in 2026.** An independent activation client (Feb 2026) has a BIP9 window 30 Mar 2026 – 30 Mar 2027, 90% of 2016 blocks, earliest activation ~May 2027. Secondary reporting: miner signaling **~0% as of late May 2026** — **label uncertain; do not teach as “activating.”** Optech: https://bitcoinops.org/en/topics/op_checktemplateverify/
+- **OP_CAT (BIP 347)**: spec reported Complete 1 Mar 2026; **no activation client, not on mainnet.** Signet / Bitcoin Inquisition is the lab, ≠ activation consensus.
+- **APO / CSFS / drivechains**: none on Bitcoin mainnet. Drivechains (BIP 300/301) are drafts; LayerTwo Labs' CUSF/enforcer is not Core. BitVM is a **technique using existing Script**, not a consensus change.
+- **Vaults do not have to wait for a covenant fork.** Miniscript inside Taproot leaves landed in Core 26.0; policy wallets (Liana, Nunchuk) already build inheritance/delays with descriptors **without** OP_VAULT. The demo on the right is a **pretend** vault, not a mainnet feature.
+- **Better one fewer feature than one more vulnerability.** Developers cannot force a change. Inquisition = lab.
 `,
 
   demo: "vault",
@@ -76,7 +78,7 @@ It can build a vault where "even a thief with the key can't make off with the co
 `,
 
   misconceptions: [
-    "“Covenant functionality is already in Bitcoin.” — Not yet. They're proposals (like CTV/OP_VAULT), not yet enabled via a soft fork.",
+    "“Covenant functionality is already in Bitcoin.” — Not yet. CTV/CAT/APO are not activated; OP_VAULT was withdrawn in May 2025. The demo is pretend.",
     "“Slow upgrades mean Bitcoin is rigid and backward.” — This is deliberate conservatism: for a system carrying enormous value, stability and security come before adding features.",
     "“More features is always better.” — Greater expressive power also means a larger error surface and new risks, requiring careful trade-offs.",
     "“Developers can add whatever they want.” — Any change must pass long-term review and be voluntarily adopted by the economic majority of nodes before it can land.",
@@ -97,9 +99,9 @@ It can build a vault where "even a thief with the key can't make off with the co
     },
     {
       q: "What is the current status of covenant proposals (CTV/OP_VAULT)?",
-      options: ["Enabled long ago", "Still under discussion, not yet enabled via a soft fork", "Permanently banned", "Run privately by miners"],
+      options: ["CTV activated in 2026", "None are on mainnet: OP_VAULT withdrawn, CTV signaling ~0% (label uncertain), CAT has no activation client", "Permanently banned", "Run privately by miners"],
       answer: 1,
-      explain: "Bitcoin evolves carefully; major changes need long-term consensus.",
+      explain: "The last consensus upgrade is still Taproot 2021. Inquisition is the lab.",
     },
     {
       q: "Why does Bitcoin upgrade so slowly?",

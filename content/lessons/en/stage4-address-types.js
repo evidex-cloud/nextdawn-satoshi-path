@@ -54,7 +54,7 @@ Each generation of address patches a hole in the previous one:
 
 ### ④ Practical trade-offs: which to use, and what to watch for when receiving
 
-- **Default to \`bc1q\` or \`bc1p\`**: lower fees, better error correction. Almost every wallet from 2020 onward already supports them.
+- **Default recommendation is \`bc1q\` (BIP84 / P2WPKH)**: that is what a new Bitcoin Core wallet creates. \`bc1p\` (Taproot) is real, cheaper, and more private, but still a minority of *inputs* (SatoshiBench 31 Aug 2026 UTC day: **P2TR inputs ~7.7%**, SegWit inputs ~80.3% — [SatoshiBench](https://satoshibench.com/explore/adoption/)). Core does **not** default new wallets to Taproot.
 - **When receiving, first confirm the other side's wallet recognizes it**: very old wallets or exchanges may not recognize \`bc1p\` (Taproot), and a few may not even recognize \`bc1q\`. A failed receipt is often not a wrong address but **the payer's software being too old**.
 - **The dual identity of \`3...\`**: it can be either pure-multisig P2SH or "wrapped SegWit" (P2SH-P2WPKH) — the latter lets an old wallet pay SegWit money to a recipient who "doesn't recognize \`bc1\`," a compromise for the transition period.
 - **Always copy-paste or scan to enter an address**: even the best error-correcting code only guards against individual characters, not against you pasting the whole thing wrong. Before a large transfer, double-checking the **first and last few characters** is already a community habit.

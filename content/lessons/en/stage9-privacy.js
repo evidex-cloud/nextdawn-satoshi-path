@@ -48,23 +48,24 @@ Chain-analysis firms (like Chainalysis) use a set of **heuristics + clustering**
 - **Amount and timing correlation**: distinctive amounts and regular timing can string seemingly unrelated transactions together.
 - **Once a cluster gets tagged with an identity** (say one of its addresses deposited to a KYC exchange), the cluster's **entire past and future activity** is exposed along with it — which is why a single point of exposure can implicate a whole swath.
 
-### ③ The countermeasures: CoinJoin, fresh addresses, Lightning, Taproot
+### ③ The 2026 toolkit: JoinMarket, PayJoin, silent payments — not a Whirlpool homework
 
-Against each of the weapons above, a countermeasure:
+Against each of the weapons above, a countermeasure. **Do not assign a dead, prosecuted product as homework.**
 
-- **Use a fresh address each time**: directly weakens address reuse and change identification. An HD wallet (callback 7.1) lets you generate endless addresses effortlessly — **always receive at a never-before-used address** is the first lesson of privacy.
-- **Avoid merging unrelated UTXOs**: don't spend coins of different origin in the same transaction unless necessary, or you've hand-fed the common-input heuristic. (This sometimes conflicts with saving on fees and requires a trade-off — this is the meaning of "coin control.")
-- **How CoinJoin breaks the heuristics**: multiple users pool their inputs into **one transaction** and produce a batch of **equal-value outputs** (e.g. everyone gets back several 0.01 units). This makes "which output belongs to which input" **cryptographically undeterminable**, and the common-input assumption fails outright — it manufactures **plausible deniability**. The cost is needing to coordinate multiple people, and sometimes being flagged by certain exchanges.
-- **The Lightning Network (callback 8.3)**: moving high-frequency small payments off-chain means they **leave no trace on the main chain at all**, naturally improving privacy (though routing nodes may observe some information; it's not perfect).
-- **How Taproot helps (callback 8.4)**: it makes multisig, contracts, and Lightning channel opens/closes all **look like ordinary single-sig**, erasing the "this is a special wallet/contract" fingerprint and improving the whole network's **fungibility** — when all transactions look the same, analysis gets harder.
+- **Use a fresh address each time**: weakens reuse and change identification. An HD wallet (callback 7.1) makes this effortless.
+- **Avoid merging unrelated UTXOs**: don't hand-feed the common-input heuristic.
+- **How CoinJoin breaks the heuristics**: many users pool inputs into **one transaction** of **equal-value outputs**. The remaining decentralized maker/taker market in 2026 is **JoinMarket** (Jam GUI) — no central coordinator to seize. Compatibility with Core 30+ descriptor-only wallets is an ops detail, not “apt-get and go.”
+- **PayJoin**: BIP78 (interactive, receiver online) in BTCPay and some wallets; BIP77 (Payjoin v2, async via encrypted directory / OHTTP) is growing, **not default payment behavior**. It poisons the heuristic when both sides support it.
+- **Silent payments BIP352**: the spec exists; outputs are P2TR; the address is static and on-chain outputs are unique. **Bitcoin Core has not shipped it.** It breaks **address-reuse linkage**, not the graph the way CoinJoin does. Complementary, not a substitute.
+- **Dead products**: Samourai **Whirlpool is gone**; Sparrow dropped the integration. Do not assign “mix in Whirlpool.” Wasabi's zkSNACKs **default coordinator shut 1 Jun 2024**; the wallet continues, users must pick another WabiSabi coordinator, and anonymity-set quality is now a coordinator-choice problem.
+- **Lightning (callback 8.3) and Taproot (callback 8.5)**: routed payments hide amounts/paths; channel UTXOs still sit on a transparent graph. Taproot makes complex spends look like single-sig.
 
-### ④ The real-world trade-offs and legitimacy
+### ④ Law and legitimacy: operating a mixer ≠ using CoinJoin
 
-Finally, a few realities to see clearly:
-
-- **Privacy is a practice, not a default**: Bitcoin **does not automatically** protect your privacy; it requires you to actively maintain it — use the right tools, build the right habits. Don't naively assume "a new address makes me completely invisible"; professional chain analysis is a mature business.
-- **Privacy is attack-and-defense, a matter of degree**: there is no "absolute anonymity," only "raising the adversary's analysis cost until it's not worth it." CoinJoin and fresh addresses are about **adding noise and manufacturing ambiguity**, not magic that makes you disappear.
-- **Seeking privacy is legitimate**: protecting your financial privacy isn't the same as doing something wrong — just as you wouldn't post your bank statements in the town square, or let the cashier see all the money in your wallet. **Financial privacy is a normal form of self-protection**, and it's also a prerequisite for money's "fungibility" (callback 8.4: when your coins are discriminated against because of their history, they're no longer good money). Stigmatizing the need for privacy as "having something to hide" precisely misunderstands its value.
+- **Privacy is a practice, not a default.** Cluster analysis, CEX KYT, and heuristics still work on **most** economic BTC. “Bitcoin is anonymous” and “Bitcoin is perfectly traced” are both course errors.
+- **Samourai (do not invent case law):** founders Keonne Rodriguez and William Lonergan Hill **pleaded guilty 30 Jul 2025** in SDNY (conspiracy to operate a money transmitting business; money-laundering conspiracy dismissed in the plea). Sentenced by Judge Denise L. Cote: Rodriguez **5 years (6 Nov 2025)**, Hill **4 years (19 Nov 2025)**. DOJ: https://www.justice.gov/usao-sdny/pr/founders-samourai-wallet-cryptocurrency-mixing-service-sentenced-five-and-four-years
+- **A guilty plea is not a published holding that “all CoinJoin coordinators are money transmitters.”** Teach: *operating* a coordinator marketed to criminals was prosecuted; *using* CoinJoin as an individual was not the SDNY theory of this case. Exchanges still flag mixed coins. Tornado Cash is **Ethereum** — do not mash it into Bitcoin slides.
+- Seeking financial privacy is legitimate. Stigmatizing it as “having something to hide” misunderstands fungibility. Do not assign dead mixer homework, and do not claim “all CoinJoin is illegal.”
 `,
 
   demo: "chain-trace",
@@ -79,7 +80,7 @@ Protecting your privacy is like trying **not to show up repeatedly under the sam
     "“Bitcoin is completely anonymous.” — It isn't. It's pseudonymous: the ledger is public and addresses can be linked to real identities.",
     "“Just use a new address and you're fully anonymous.” — Not enough. Merging UTXOs, timing and amount correlation, and the like can still re-link you.",
     "“Buying on an exchange means no one can trace you.” — A real-name (KYC) exchange is precisely what binds an address to your identity — the biggest de-anonymizing entry point.",
-    "“CoinJoin is just illegal money laundering.” — Not so. Protecting privacy is a legitimate need, and CoinJoin is a neutral tool, just as a cash transaction doesn't equal a crime.",
+    "“CoinJoin is just illegal money laundering.” — Not so. Individual use of CoinJoin was not the SDNY theory of the Samourai case; operating a coordinator marketed to criminals was prosecuted. Do not say “all CoinJoin is illegal,” and do not assign Whirlpool homework.",
   ],
 
   quiz: [
@@ -107,10 +108,18 @@ Protecting your privacy is like trying **not to show up repeatedly under the sam
       answer: 1,
       explain: "Address reuse strings all your income and spending together.",
     },
+    {
+      q: "On CoinJoin and the law, what is the correct 2026 lesson?",
+      options: ["All CoinJoin is automatically a crime", "CoinJoin is not automatically a crime, but coordinators have been prosecuted; Whirlpool is dead, JoinMarket remains", "A US court ordered Wasabi's default coordinator shut", "Silent payments already ship as a Bitcoin Core default"],
+      answer: 1,
+      explain: "Samourai is a guilty plea and sentence, not a holding that every CoinJoin is illegal. Core has not shipped BIP352.",
+    },
   ],
 
   further: [
     { label: "Bitcoin Wiki: Privacy", url: "https://en.bitcoin.it/wiki/Privacy" },
+    { label: "DOJ SDNY: Samourai founders sentenced", url: "https://www.justice.gov/usao-sdny/pr/founders-samourai-wallet-cryptocurrency-mixing-service-sentenced-five-and-four-years" },
+    { label: "BIP352 silent payments", url: "https://bips.dev/352/" },
     { label: "learnmeabitcoin: Privacy and chain analysis", url: "https://learnmeabitcoin.com/beginners/guide/" },
   ],
 };

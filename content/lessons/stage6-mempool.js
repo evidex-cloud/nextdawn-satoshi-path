@@ -20,7 +20,7 @@ export default {
 
 - **① mempool 是什么——每节点一份的待确认池**
 - **② 费率拍卖——矿工怎么挑、什么叫"最低入场费率"**
-- **③ 卡住了怎么办——驱逐、RBF 与 CPFP 加费**
+- **③ 卡住了怎么办——驱逐、全量 RBF、集群 mempool、TRUC/P2A**
 - **④ 区块怎么传播——竞争出块、孤块与紧凑区块**
 `,
 
@@ -41,14 +41,15 @@ mempool（memory pool，内存池）是**每个节点在自己内存里维护的
 - 塞到区块（约 **4 M 权重单位**，相当于满载几千笔）装满为止，最后挤进来那笔的费率，就成了这一块的**"最低入场费率"**：出价高于它的进了这块，低的继续等下一块。
 - 所以**拥堵时费率飙升、空闲时费率跌到地板**：这是一个纯粹由供需决定的市场，没有谁在"定价"。
 
-### ③ 卡住了怎么办：驱逐、RBF 与 CPFP
+### ③ 卡住了怎么办：驱逐、全量 RBF、集群 mempool、TRUC/P2A
 
-如果你的交易费率出低了，会怎样？
+如果你的交易费率出低了，会怎样？先分清两件事：**节点的 mempool 政策**（它愿不愿意帮你转发、替换）≠ **共识**（矿工能不能把一笔有效交易写进块）。政策是本地的；矿工可以收录任何有效交易，也可以走带外通道（一句就够：MARA **Slipstream** 就是把交易直接交给矿池、绕过公共 mempool 的例子）。
 
 - **被驱逐（eviction）。** 当 mempool 占满、新来的高费交易需要腾地方时，节点会**丢弃费率最低的交易**。一笔费率过低的交易，可能久久不确认、最终被挤出多数节点的 mempool（看上去就像"消失了"，但它从未上链，可重发）。
-- **RBF（Replace-By-Fee，费率替换，BIP125）：** 用**同样的输入**重新构造一笔**更高费率**的交易，去替换掉还没确认的那一笔。适合"发完才发现给少了"的付款方主动加速。
-- **CPFP（Child-Pays-For-Parent，子带父）：** 当你是**收款方**、动不了那笔低费交易时，可以**花掉它的输出**再造一笔高费的"子交易"。矿工想赚子交易的高费，就必须连**父交易一起打包**——于是子交易"拉动"父交易一起确认。
-- 一句话区分：**RBF 是发款人改自己的交易；CPFP 是任何能花到该输出的人，用一笔新交易把它"拖"上车。**
+- **全量 RBF 才是 2026 年 Core 的替换模型。** Bitcoin Core **28.0**（2024-10）把 \`-mempoolfullrbf\` **默认打开**；**29.0**（2025-04）把它变成无条件、选项删除（[28.0](https://bitcoincore.org/en/releases/28.0/) · [29.0](https://bitcoincore.org/en/releases/29.0/)）。含义：只要新交易让 mempool 的费率图更好，**不必**再靠 BIP125 的 nSequence 信号才能替换。**不要把 BIP125 选择加入式 RBF 教成当前 Core 默认。** BIP125 信号现在只是历史/兼容层，不是网络的替换门槛。
+- **集群 mempool（Core 31.0，2026-04-19）：** 祖先/后代数量限制没了；默认集群上限 **64 笔交易、101 kB vsize**。排序按**块（chunk）费率**——也就是“矿工会一起挖走的那一组”。RBF 只在替换后的 mempool **费率图严格变好**时接受。新 RPC：\`getmempoolcluster\`、\`getmempoolfeeratediagram\`（[Core 31.0](https://bitcoincore.org/en/releases/31.0/)）。**CPFP carve-out 已删除**；Core 明确告诉合约协议改用 **TRUC + sibling eviction**。
+- **TRUC / v3（BIP431）、P2A、1p1c 包中继：** 自 Core **28.0** 起成为标准政策。TRUC 在确认前限制拓扑（约 10 kvB、受限的未确认图、sibling eviction），用来堵住闪电里的 pinning / replacement cycling。Pay-to-Anchor（P2A）是无密钥的紧凑锚点。1p1c 包中继允许父交易低于 \`-minrelaytxfee\`（TRUC 父交易甚至可以 0 费）只要子交易付得起；31.0 把“父交易可低于 minrelay、含 0 费”扩到**非 TRUC** 包。**29.0** 还有 ephemeral dust：允许一个粉尘输出，条件是该交易 0 费且粉尘在同一包里被花掉。
+- **CPFP 仍然存在，只是机制换了。** 收款方仍可花掉低费输出、用高费子交易把父交易拖上车——只是不再依赖已删除的 carve-out 特例。一句话区分：**RBF 是发款人替换自己的交易；CPFP 是任何能花到该输出的人，用一笔新交易把它“拖”上车。**
 
 ### ④ 区块怎么传播：竞争出块、孤块与紧凑区块
 
@@ -70,6 +71,8 @@ mempool 像**候机大厅**，交易是等着登机的乘客，**手续费就是
   misconceptions: [
     "“全网有一个统一的 mempool。” —— 没有。mempool 是每个节点各自维护的，内容略有差异。",
     "“交易会一直在 mempool 里等到确认。” —— 不一定。费率过低、池子拥挤时可能被驱逐，需要重发或加费。",
+    "“今天的 Core 默认仍是 BIP125 选择加入式 RBF。” —— 不对。全量 RBF 自 28.0 默认打开，29.0 起无法关闭。BIP125 信号不是当前替换门槛。",
+    "“节点拒绝进 mempool，矿工就挖不进去。” —— 不对。mempool 政策是本地的；有效交易仍可被矿工收录，甚至走 Slipstream 这类带外通道。",
     "“一个区块能装下任意多交易。” —— 不能。区块空间有限，这正是费率竞价的根源。",
     "“矿工按先到先得打包交易。” —— 通常按费率高低择优，不是单纯排队。",
   ],
@@ -88,10 +91,22 @@ mempool 像**候机大厅**，交易是等着登机的乘客，**手续费就是
       explain: "高费率优先，于是每块有个“最低入场费率”。",
     },
     {
+      q: "关于 2026 年 Bitcoin Core 的替换政策，正确的是？",
+      options: ["默认仍是 BIP125 选择加入式 RBF", "全量 RBF：28.0 默认打开，29.0 起无法关闭；替换看费率图是否更好", "矿工禁止替换任何交易", "只有子交易才能替换父交易"],
+      answer: 1,
+      explain: "BIP125 不是当前 Core 默认。全量 RBF 在 29.0 成为唯一替换模型。",
+    },
+    {
       q: "一笔费率过低的交易，可能遭遇什么？",
       options: ["立刻确认", "长时间不确认，甚至在 mempool 拥挤时被驱逐", "自动加费", "被退款"],
       answer: 1,
-      explain: "可重发或用 RBF/CPFP 加费来挽救。",
+      explain: "可重发或用 RBF/CPFP 加费来挽救。集群 mempool 下 CPFP carve-out 已删除，合约应改用 TRUC。",
+    },
+    {
+      q: "节点的 mempool 政策（例如拒绝某类交易）等于共识规则吗？",
+      options: ["等于，被 Core 拒绝的交易永远上不了链", "不等于：政策是本地的，矿工仍可收录任何有效交易（含带外通道）", "等于，因为矿工必须跑 Core", "不等于，但只有硬分叉才能绕过"],
+      answer: 1,
+      explain: "政策 ≠ 共识。Slipstream 一类带外提交就是例子。",
     },
     {
       q: "两个矿工几乎同时出块会怎样？",
@@ -103,6 +118,8 @@ mempool 像**候机大厅**，交易是等着登机的乘客，**手续费就是
 
   further: [
     { label: "mempool.space：实时观察 mempool", url: "https://mempool.space/" },
+    { label: "Bitcoin Core 31.0（集群 mempool）", url: "https://bitcoincore.org/en/releases/31.0/" },
+    { label: "Bitcoin Core 28.0（全量 RBF / TRUC / P2A）", url: "https://bitcoincore.org/en/releases/28.0/" },
     { label: "learnmeabitcoin：Mempool / 交易传播", url: "https://learnmeabitcoin.com/beginners/guide/" },
   ],
 };

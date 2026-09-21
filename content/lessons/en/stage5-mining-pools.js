@@ -23,7 +23,7 @@ The right side simulates "going solo vs joining a pool": with the same hashrate 
 - **① Why going solo is like buying lottery tickets — where the variance comes from**
 - **② The share mechanism — proving effort proportionally with low-difficulty hashes**
 - **③ Settlement methods and fees — who bears the risk under PPS vs PPLNS**
-- **④ The centralization concern and Stratum V2 — returning the packaging power to miners**
+- **④ The centralization concern: SV2 transport ≠ Job Declaration; template rights are the risk**
 `,
 
   mechanics: `
@@ -52,10 +52,11 @@ There are several schemes for how a pool converts the block reward into your pay
 - **PPLNS (Pay Per Last N Shares)**: payouts happen only when the pool actually finds a block, computed by your share of the "last N shares." The luck risk is shared among miners, the fee is lower, but short-term income still fluctuates.
 - **Fees**: the pool takes anywhere from 1% to 3% as compensation for providing the "stability service" and bearing the risk. This is the insurance premium you pay for "trading the lottery for a paycheck."
 
-### ④ The centralization concern and Stratum V2
+### ④ The centralization concern: miners can switch pools; template rights are the risk
 
-- **The centralization concern**: a few large pools command a very large share of the network's hashrate. Two things must be distinguished — **hashrate belongs to the miners** (an individual miner can switch pools at any time), but **the decision of "which transactions to include" has traditionally belonged to the pool**. The latter is the real risk point: if a pool approaches half the network's hashrate for a sustained period, it gains the ability to censor transactions and even mount a 51% attack (next lesson).
-- **Stratum V2**: a new-generation pool protocol whose most important improvement is "Job Negotiation," letting **an individual miner decide for themselves which transactions to include**, while the pool only handles settling the paycheck. This returns the transaction-selection power from the pool to thousands of miners, **weakening the harm of centralization without sacrificing steady income** — and it's the main direction for mitigating pool centralization today.
+- **Who has how much (7-day window — do not freeze a ranking).** Simple Mining table, source: [mempool.space](https://mempool.space/graphs/mining/pools), **as of 31 Aug 2026 20:05 UTC**: Foundry USA **24.83%**, AntPool **18.62%**, F2Pool **14.55%** (top 3 ≈ **58%**). Then SpiderPool 9.21%, ViaBTC 7.66%, MARA Pool 5.43%; **OCEAN 3.10%**. Verify live: https://www.simplemining.io/bitcoin-mining-pools
+- **Two facts to keep apart**: hashrate belongs to **miners** (they can switch pools anytime); **which transactions go in the block (the template)** has traditionally belonged to the pool. That is the censorship surface. OCEAN's **DATUM** lets a miner build templates on a local full node while ASICs still speak Stratum V1 — DATUM is **not** Stratum V2. ~3% share is ideologically large, economically small.
+- **Do not conflate Stratum V2 transport with Job Declaration.** **SV2 transport** (encryption, auth, header-only mining) is **live**. BraiinsOS+ native; AxeOS/ESP-Miner native since v2.14.0 (Jun 2026). Most stock firmware is still SV1 and needs an SRI translator proxy. **Job Declaration** (miner-built templates): **first mainnet block 955,318 on 25 Jun 2026**, DMND + GoMining. Still a hand-assembled node + Template Provider + JDC, pointed at effectively one JD pool (DMND). No consumer firmware does JD itself. Bitcoin Core **rejected embedding SV2**; it shipped a generic **IPC mining interface** (Cap’n Proto) in **30.0** so template providers can talk to pristine Core. Working-group membership is not production JD. Miners can switch pools; that does **not** mean template rights are already democratized.
 `,
 
   demo: "variance",
@@ -70,7 +71,7 @@ A mining pool is like **a group of coworkers chipping in to buy together and spl
     "“Joining a pool raises your total return.” — The long-run expectation is basically unchanged (and you even pay a fee); what a pool lowers is the variance of income, not the expectation.",
     "“The pool owns the miners' coins or hashrate.” — The pool handles assigning work and settling pay, but a miner can switch pools at any time; it doesn't hold your coins.",
     "“A pool share is also a valid block.” — It is not. A share is a lower-difficulty “proof of work” used only to prove contribution to the pool; only the very few shares that also reach network difficulty become real blocks.",
-    "“Pool centralization doesn't affect security.” — It does. The real risk point is the pool holding the ‘transaction-packaging power’; if one pool approaches half the network's hashrate for a sustained period, it raises censorship and 51% concerns (Stratum V2 tries to return the packaging power to miners).",
+    "“Pool centralization doesn't affect security.” — It does. The real risk is template rights; miners can switch pools, which is not the same as templates already being democratic. SV2 transport is live; Job Declaration is still niche (first mainnet block 25 Jun 2026).",
     "“The longer the drought, the sooner the hit.” — No. Mining is a memoryless Poisson process; every hash is independent, and past failures don't raise the next one's hit probability.",
   ],
 
@@ -89,9 +90,9 @@ A mining pool is like **a group of coworkers chipping in to buy together and spl
     },
     {
       q: "Regarding pool centralization, which is correct?",
-      options: ["There's no risk at all", "If one pool approaches half the network's hashrate, it raises censorship and 51% concerns", "The pool owns the miners' coins", "Centralization raises returns"],
+      options: ["There's no risk at all", "Miners can switch pools, but template rights traditionally sit with the pool; SV2 transport is live, Job Declaration is still niche", "The pool owns the miners' coins", "Stratum V2 means every miner already picks their own transactions"],
       answer: 1,
-      explain: "Excessive hashrate concentration is a real security and decentralization concern.",
+      explain: "The real risk is template rights. SV2 transport ≠ Job Declaration (first JD mainnet block 25 Jun 2026, still niche).",
     },
     {
       q: "What characterizes mining solo compared to a pool?",
@@ -103,6 +104,8 @@ A mining pool is like **a group of coworkers chipping in to buy together and spl
 
   further: [
     { label: "learnmeabitcoin: Mining pools", url: "https://learnmeabitcoin.com/technical/mining/" },
+    { label: "Pool shares (7-day, verify live)", url: "https://www.simplemining.io/bitcoin-mining-pools" },
+    { label: "Stratum V2 deployment tracker", url: "https://d-central.tech/stratum-v2-deployment-tracker/" },
     { label: "Wikipedia: Mining pool", url: "https://en.wikipedia.org/wiki/Mining_pool" },
   ],
 };

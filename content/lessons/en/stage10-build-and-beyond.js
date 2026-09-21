@@ -48,7 +48,7 @@ A safety net: before broadcasting, run \`bitcoin-cli testmempoolaccept '[“<hex
 Nobody hand-writes bytes. The common libraries each have their strengths, and what they share is that they **handle the low-level cryptography (elliptic-curve signatures, hashing, encoding) for you, so you only assemble the pieces**:
 
 - **bitcoinjs-lib (JavaScript)**: the most common in the Web and Node ecosystem, and very handy for constructing transactions with its \`PSBT\` class.
-- **BDK / rust-bitcoin (Rust)**: the Bitcoin Dev Kit, which comes with a wallet, coin selection, and descriptors — suited to building serious applications.
+- **BDK / rust-bitcoin (Rust)**: the Bitcoin Dev Kit, which comes with a wallet, coin selection, and **output descriptors** — suited to building serious applications. From Bitcoin Core **30.0 the only wallet is a descriptor wallet** (BDB cannot be created or loaded); treat descriptors as first-class, not as a BIP32 path string.
 - **python-bitcoinlib / bitcoinlib (Python)**: script- and teaching-friendly, good for quick experiments.
 - Whichever you use, **PSBT** is the modern standard format: it lets "construct — sign — combine — broadcast" be split across different devices / different people (a hardware wallet signs, a collaborator co-signs), making it the common language of multisig and hardware wallets.
 
@@ -68,7 +68,7 @@ This course is the **foundation, not the finish line**. You've gone all the way 
 - **Read the Bitcoin Core source**: start with the core directories — \`src/validation.cpp\` and \`src/consensus/\` (consensus and validation rules), \`src/net*\` (P2P networking), \`src/wallet/\` (the wallet). You now have the conceptual map, enough to navigate by it.
 - **Read the BIPs**: Bitcoin Improvement Proposals are the "primary sources" of the specification — for example BIP 32 (HD wallets), BIP 141 (SegWit), BIP 174 (PSBT), BIP 340–342 (Taproot). Truly understand one BIP and you've thoroughly digested one feature (Stage 6.4).
 - **Systematic books**: *Mastering Bitcoin* (comprehensive), *Programming Bitcoin* (build an implementation from scratch — the most rigorous workout).
-- **Pick a direction and dig deep**: Lightning Network development, Taproot scripting and Miniscript, PSBT tooling, and even frontier proposals like covenants (Stage 8 / 9).
+- **Pick a direction and dig deep**: Lightning Network development, Taproot scripting and **Miniscript policy wallets** (no covenant fork required), PSBT tooling, descriptors (Stage 7), and still-unactivated covenant proposals (Stage 9.3).
 
 Ahead lies a much wider open frontier — and now, with your own map and tools, whichever direction you want to go is up to you.
 `,

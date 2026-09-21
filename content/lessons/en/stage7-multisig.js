@@ -40,7 +40,7 @@ Multisig isn't a proprietary feature of wallet vendors but a **native capability
 
 - The M-of-N spending condition is encoded into a **locking script**, which can be placed in the "lock" of a **P2SH (3... address)**, a **P2WSH (long bc1q... address)**, or **Taproot (bc1p...)**.
 - When nodes verify it, there's **no fundamental difference** from single-sig: it still executes the script and checks "do the supplied keys/signatures satisfy the lock" — satisfy it and it passes, fail and it's rejected.
-- **Taproot makes multisig more discreet.** In traditional P2SH/P2WSH, spending reveals "this is a 2-of-3 multisig"; but with Taproot + Schnorr (mentioned in Stage 6.4), the parties can **aggregate their public keys into one**, so on-chain it looks **exactly like an ordinary single-sig** — saving fees and improving privacy at once.
+- **Taproot makes multisig more discreet.** In traditional P2SH/P2WSH, spending reveals "this is a 2-of-3 multisig"; but with Taproot + Schnorr (mentioned in Stage 8.5), the parties can **aggregate their public keys into one**, so on-chain it looks **exactly like an ordinary single-sig** — saving fees and improving privacy at once.
 
 ### ③ How a PSBT flows around: collaborating at a distance without exposing private keys
 

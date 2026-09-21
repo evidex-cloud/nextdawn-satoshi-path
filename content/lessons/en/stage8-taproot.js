@@ -39,13 +39,16 @@ The key is one mathematical property: **linearity.**
 - **Schnorr (BIP340)**'s signature equation is **purely linear**: a form like \`s = k + e·x\`, with no annoying inversion. So signatures and public keys can be **added directly** — several signatures summed together are exactly a valid signature for the aggregated public key formed by summing those public keys.
 - A bonus: Schnorr has **provable security** (under standard assumptions) and **deterministic nonces** (mandated by BIP340, avoiding the historical ECDSA disasters where reused nonces leaked private keys). In other words, Schnorr isn't just "able to aggregate"; it is itself a cleaner, safer signature.
 
-### ② Key aggregation in practice: MuSig compresses multisig down to single-sig
+### ② Key aggregation in practice: MuSig2 (BIP327) compresses multisig down to single-sig
 
-Linearity is only the foundation; what actually puts it to use are **key aggregation** schemes like **MuSig (and the improved MuSig2)**:
+Linearity is only the foundation; what actually puts it to use are **key aggregation** schemes like **MuSig2 (BIP327)**:
 
 - **n private keys → 1 aggregated public key \`P = P₁ + P₂ + … + Pₙ\`** (in practice multiplied by coefficients that defend against "rogue-key" attacks), and **n partial signatures → 1 aggregated signature**.
 - On-chain **only one public key and one signature appear**, **byte-for-byte indistinguishable** from the most ordinary single-signature transfer. A 3-of-3 multisig that originally had to write 3 public keys + 3 signatures on-chain now shrinks to 1 + 1 — **massively saving on fees and completely hiding the fact that it's a multisig.**
 - ⚠ Note the boundary: pure key aggregation like MuSig naturally corresponds to **n-of-n (everyone signs)**. To do a **k-of-n threshold (like 2-of-3)**, you either take the script path below, or use more complex threshold signatures (FROST and the like, still evolving). So "multisig disguised as single-sig" is most perfect for **fully-cooperative** scenarios.
+
+- **Bitcoin Core can parse BIP390 \`musig()\` descriptors** (31.1 even has an empty-pubkey-list fix). **Interactive MuSig2 signing is still an external/PSBT workflow**, not “click 2-of-2 in Core.”
+- **Taproot remains the last major consensus upgrade (14 Nov 2021, block 709,632).**
 
 ### ③ MAST and the script tree: hiding the unused terms
 
@@ -106,9 +109,9 @@ Think of a multisig as a contract that needs several people's signatures. The **
     },
     {
       q: "Which statement about Taproot adoption is correct?",
-      options: ["Everyone is forced to switch immediately", "It coexists with old addresses, and users and the ecosystem migrate gradually", "Only miners can use it", "It has been deprecated"],
+      options: ["Everyone is forced to switch immediately", "It coexists with old addresses; Core can parse musig() descriptors, but interactive signing is still external/PSBT; it is still the last consensus upgrade", "Only miners can use it", "It was replaced by CTV in 2026"],
       answer: 1,
-      explain: "Gradual adoption, reflecting Bitcoin's conservative upgrade philosophy.",
+      explain: "MuSig2 = BIP327. Last consensus upgrade remains Taproot on 14 Nov 2021.",
     },
   ],
 

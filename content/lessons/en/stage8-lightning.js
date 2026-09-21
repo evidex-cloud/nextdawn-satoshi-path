@@ -7,12 +7,12 @@ export default {
   prereqs: ["segwit", "tx-size-fees"],
 
   oneLiner:
-    "The Lightning Network is Bitcoin's “second layer”: two people first open a “payment channel” on-chain, after which they can pay each other back and forth instantly and at almost zero fee, entirely off-chain; only opening and closing the channel ever hit the main chain. Connect channels into a network and you can “route” a payment to anyone through intermediaries.",
+    "The Lightning Network is Bitcoin's “second layer”: two people first open a “payment channel” on-chain, after which they can pay each other back and forth instantly off-chain (routing/LSP fees still exist — not “almost zero for users”); only opening and closing the channel ever hit the main chain. Connect channels into a network and you can “route” a payment to anyone through intermediaries.",
 
   intuition: `
 The base layer produces one block every 10 minutes and has limited space — inherently unsuited to high-frequency small payments like "buying a cup of coffee." The **Lightning Network** is Bitcoin's **second layer** — it moves those payments **off-chain**, touching the main chain only at the start and the end.
 
-In one sentence: two people first **open a channel** on-chain (escrow funds into a jointly controlled address), after which they can pay each other **back and forth instantly and at almost zero fee** inside the channel, never touching the chain; when they're done they **close the channel** and settle the final balances back to the main chain in one shot. So **thousands of payments take up just 2 transactions on the main chain.** Connect countless channels into a network and, with **routing**, you can even pay someone you've never opened a channel with, through intermediaries.
+In one sentence: two people first **open a channel** on-chain (escrow funds into a jointly controlled address), after which they can pay each other **back and forth instantly** inside the channel (the protocol can be tiny; **users are not on almost-zero fees**: routing fees, on-chain open/close, LSP fees); when they're done they **close the channel** and settle the final balances back to the main chain in one shot. So **thousands of payments take up just 2 transactions on the main chain.** Connect countless channels into a network and, with **routing**, you can even pay someone you've never opened a channel with, through intermediaries.
 
 Open a channel on the right, pay a few times back and forth, then close and settle — and feel how "off-chain is instant, and the main chain only sees two transactions."
 
@@ -21,7 +21,7 @@ Open a channel on the right, pay a few times back and forth, then close and sett
 - **① The life of a channel — open, pay, close**
 - **② Why no one can renege — revocation keys and the penalty**
 - **③ How to pay a stranger — routing and HTLCs**
-- **④ The current state, the trade-offs, and other second layers**
+- **④ 2026 product reality — liquidity, force-close, BOLT12, LSPs**
 `,
 
   mechanics: `
@@ -50,14 +50,16 @@ You don't have to open a channel with everyone (that would take N² channels, wh
 - Carol knows \`R\`, reveals it to Bob to claim Bob's hop; Bob, now holding \`R\`, reveals it to you to claim your hop. **The preimage unlocks the whole path in reverse, like a row of dominoes.**
 - The result: **either the whole path settles successfully, or (after timeout) everything is safely refunded**, and no hop in the middle can **steal it** (without \`R\` you can't claim) or **freeze your money** (timeout auto-refunds). Bob, as the intermediary, earns a tiny **routing fee** as a reward for providing liquidity. (This "conditional payment via a hash preimage" is also the basis of **cross-chain atomic swaps**.)
 
-### ④ The current state, the trade-offs, and other second layers
+### ④ 2026 product reality: do not write “Visa-scale, problem solved”
 
-Lightning isn't a cure-all; it has real trade-offs:
+Lightning is a **production payments network with structural UX debt**. Do not teach it as Visa-scale, and do not quote public capacity as TVL.
 
-- **Liquidity and capacity**: you can only receive up to your channel's **inbound capacity** and only pay up to your **outbound capacity**. New users often hit "can't receive payments" because nobody has pushed funds toward your side yet. Managing liquidity (opening channels, rebalancing) is Lightning's central pain point, and it gave rise to roles like the **LSP (liquidity service provider)**.
-- **Stay online / watchtowers**: catching cheating yourself and striking back within the counterattack window requires your node to be **online**. Afraid someone will broadcast an old state while you're offline? You can delegate a **watchtower** — hand it the encrypted "penalty transaction," and it watches your channel 24/7 and triggers the confiscation on your behalf.
-- **The small-payment UX compromise**: running your own Lightning node has a non-trivial barrier, so many phone wallets lean **custodial or semi-custodial** (managing channels for you), trading a bit of self-custody for ease of use — the old "Not your keys" problem returns in a new form on the second layer (callback 1.4).
-- **Other second-layer routes**: Lightning is currently the most mainstream off-chain scaling solution, but not the only one. **Sidechains** (such as the federated **Liquid**, with faster settlement and the ability to hide amounts, but requiring trust in a federation), **Ark**, **statechains** and others each have their own trade-offs; and if **covenants (Stage 9.3)** are ever enabled, they may unlock new designs like easier channel factories and trustless vaults. Scaling is a road still being paved.
+- **Public capacity is a lower bound, not throughput.** Spark, citing mempool.space, **May 2026 snapshot**: public capacity ~**4,898 BTC** (ATH ~5,637 BTC Dec 2025; trough ~4,200 BTC Aug 2025), 17,438 public nodes, 41,080 public channels. https://www.spark.money/research/lightning-network-2026-state  Unannounced channels are not in these numbers. Verify live graphs at https://mempool.space/graphs/lightning/capacity (JS-rendered; do not invent a 31 Aug 2026 print).
+- **Inbound liquidity ≠ having a channel.** A newly opened channel is **outbound**. You cannot receive until someone routes through you, an LSP JIT-opens, or you buy inbound.
+- **Force-close is not the penalty.** A force-close is the **unilateral on-chain settlement path**: it can take days (\`to_self_delay\`), burns on-chain fees, and can lose money in a high-fee environment. Justice/penalty txs are a *separate* mechanism for revoked states. Students mix these constantly.
+- **BOLT12 / splicing / the LND gap.** BOLT12 offers merged into the spec (Sep 2024); most end users still see BOLT11. CLN / Eclair / LDK have native offers; **LND is not native** (LNDK sidecar). Splicing: CLN reported as default (v26.04 / 2026); **LND has not shipped it**. Channel factories remain mostly a covenant-shaped research object — do not teach them as deployed Bitcoin infrastructure.
+- **LSPs are the 2026 product.** Phoenix (ACINQ) is the reference self-custodial mobile LN wallet (dual-funding, splicing, liquidity ads, JIT inbound); **removed from US app stores in May 2024** after Samourai-era MSB pressure, and Spark reports it had **not returned** in the US as of mid-2026. A course that only teaches “run lnd, open a channel” is teaching a 2019 hobbyist path.
+- **Other layers** (Liquid / Cashu / Fedimint / Ark / Spark / RGB / BitVM) belong in the L2 trust-spectrum lesson. Drivechains are not on Bitcoin.
 `,
 
   demo: "lightning-channel",
@@ -73,6 +75,9 @@ Routing is like this: you have a tab with A, and A has a tab with B, so you can 
     "“Off-chain transactions aren't safe — the counterparty can renege.” — Cheating by broadcasting an old state gets all your funds confiscated by the penalty mechanism; multi-hop routing is kept un-interceptable by HTLCs.",
     "“Using Lightning means never touching the main chain at all.” — Opening and closing a channel are still two on-chain transactions; what you save are the thousands in between.",
     "“The intermediaries who route can steal the money I send.” — They can't. HTLCs make a path either fully succeed or be safely refunded, so a middleman can't pocket it.",
+    "“A force-close is the penalty transaction.” — No. Force-close is unilateral settlement; the penalty is only for broadcasting a revoked state.",
+    "“Opening a channel means you can receive.” — A new channel is outbound by default. Inbound liquidity is a different thing.",
+    "“Lightning is already Visa-scale, and users pay almost nothing.” — Public capacity is thousands of BTC, not millions; users still pay routing fees, LSP fees, and on-chain open/close fees.",
   ],
 
   quiz: [
@@ -99,6 +104,12 @@ Routing is like this: you have a tab with A, and A has a tab with B, so you can 
       options: ["Trust", "HTLCs (Hashed Time-Locked Contracts), which make a path either fully succeed or be safely refunded", "Insurance", "Fees"],
       answer: 1,
       explain: "HTLCs make the path atomic, so it can't be intercepted midway.",
+    },
+    {
+      q: "Which statement about Lightning is correct?",
+      options: ["Force-close equals the penalty, opening a channel means you can receive, and it is already Visa-scale", "Force-close is unilateral settlement, not the penalty; inbound liquidity is not “having a channel”; do not call public capacity Visa throughput", "BOLT12 is native in LND and splicing is universal", "Public capacity is Lightning TVL"],
+      answer: 1,
+      explain: "LND has no native BOLT12; splicing is not shipped everywhere. Public capacity is thousands of BTC (May 2026 snapshot).",
     },
   ],
 
