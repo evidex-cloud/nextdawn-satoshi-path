@@ -11,3 +11,7 @@ desktop.ini
 # Logs / temp
 *.log
 *.tmp
+
+# Authoring research & agent working files (not for publishing)
+_research/
+content/glossary-proposals/

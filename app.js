@@ -1,89 +1,305 @@
-// Droplet Labs · 聪之路 · Satoshi Path —— 渲染器（双语 + 难度 + persona）
-// 内容在 content/ 下；中文正文 stageX-id.js，英文正文 content/lessons/en/ 同名文件。
-// UI 文案用 t(中,英)。难度 1/2/3 与 persona 标签在 manifest 里。
+// Droplet Labs · 聪之路 · Satoshi Path —— renderer · UI v4 (Droplet Labs brand language, same as New Finance Path v3)
+// Lessons are Markdown files: content/lessons/zh/<id>.md and content/lessons/en/<id>.md (format: AUTHORING.md).
+// This file only renders; all course content lives in content/. UI strings use t(zh, en).
 
-import { COURSE } from "./content/manifest.js?v=14"; // 改了 manifest 要随 app.js?v 一起 bump，破缓存
-import { GLOSSARY } from "./content/glossary.js?v=4"; // 术语小卡片词库；改了它就 +1（并 bump app.js?v）
+import { COURSE } from "./content/manifest.js?v=34";
+import { GLOSSARY } from "./content/glossary.js?v=34";
+import { typesetAll } from "./math.js?v=2"; // KaTeX, bundled locally (vendor/katex); demos reach it through window.SP.renderMath
 
-// 品牌 Logo —— Droplet Labs 水滴 + 内部网络节点，内联 SVG（无背景、随标题字号缩放）
-const LOGO = `<svg class="hd-logo-svg" viewBox="0 0 100 118" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Droplet Labs"><defs><linearGradient id="dropletGrad" x1="22" y1="12" x2="80" y2="104" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#264a6e"/><stop offset=".55" stop-color="#3f74a6"/><stop offset="1" stop-color="#6ea3cf"/></linearGradient></defs><path d="M50 10C31 39 18 55 18 74c0 19 15 31 32 31s32-12 32-31C82 55 69 39 50 10Z" stroke="url(#dropletGrad)" stroke-width="3.4" stroke-linejoin="round"/><path d="M45 62 36 51 36 44M50 59V46M57 61 65 52" stroke="url(#dropletGrad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="36" cy="42" r="2.7" fill="url(#dropletGrad)"/><circle cx="50" cy="43" r="2.7" fill="url(#dropletGrad)"/><circle cx="67" cy="50" r="2.7" fill="url(#dropletGrad)"/><path d="M47 62 58 68 58 80 47 86 36 80 36 68Z" stroke="url(#dropletGrad)" stroke-width="2.2" stroke-linejoin="round"/><path d="M36 68 47 74 58 68M47 86V74" stroke="url(#dropletGrad)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M64 45 66.4 50.2 72 52 66.4 53.8 64 59 61.6 53.8 56 52 61.6 50.2Z" fill="url(#dropletGrad)"/><path d="M32 92c9 7 27 7 36 0M36 98c7 4 21 4 28 0" stroke="url(#dropletGrad)" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+const V = "36"; // content version: bump after editing lessons/ or demos/ (busts the browser cache for fetch/import)
+const PKEY = "satoshi-path-v1";
+
+const LOGO_H = "assets/logo-horizontal-dark-t.png";
+const LOGO_S = "assets/logo-stacked-dark-t.png";
+const MARK = "assets/mark-btc.svg";
+const LINKS = { site: "https://dropletlabs.xyz/", paths: "https://evidex-cloud.github.io/" };
 
 const app = document.getElementById("app");
-const PKEY = "satoshi-path-v1";
-const V = "13"; // 内容版本：改了 lessons/ 或 demos/ 后 +1，破除浏览器对动态 import 的缓存
 
-/* ---------------- 状态 ---------------- */
+/* ---------------- state ---------------- */
 function loadState() {
-  try {
-    return Object.assign({ done: {}, goal: null, lang: "zh" }, JSON.parse(localStorage.getItem(PKEY)) || {});
-  } catch {
-    return { done: {}, goal: null, lang: "zh" };
-  }
+  const base = { done: {}, quiz: {}, goal: null, lang: "zh", brief: false };
+  try { return Object.assign(base, JSON.parse(localStorage.getItem(PKEY)) || {}); } catch { return base; }
 }
-function saveState(s) { localStorage.setItem(PKEY, JSON.stringify(s)); }
+function saveState(s) { try { localStorage.setItem(PKEY, JSON.stringify(s)); } catch { /* private mode */ } }
 let state = loadState();
+if (!state.quiz) state.quiz = {};
+// ?lang=en / ?lang=zh picks the language directly (handy for shared links)
+try { const q = new URLSearchParams(location.search).get("lang"); if (q === "en" || q === "zh") { state.lang = q; saveState(state); } } catch { /* */ }
 
-/* ---------------- i18n 助手 ---------------- */
-const lang = () => state.lang === "en" ? "en" : "zh";
+/* ---------------- i18n ---------------- */
+const lang = () => (state.lang === "en" ? "en" : "zh");
 const t = (zh, en) => (lang() === "en" ? en : zh);
 const L = (o, k) => (lang() === "en" && o[k + "En"] != null ? o[k + "En"] : o[k]);
-const enModulePath = (m) => m.replace("./content/lessons/", "./content/lessons/en/");
-
 const DIFF = { 1: ["基础", "Basic"], 2: ["进阶", "Intermediate"], 3: ["高级", "Advanced"] };
 const diffLabel = (d) => t(DIFF[d][0], DIFF[d][1]);
-const stars = (d) => `<span class="stars" title="${diffLabel(d)}">${"★".repeat(d)}<span class="off">${"★".repeat(3 - d)}</span></span>`;
+const stars = (d) => `<span class="stars" title="${diffLabel(d)}" aria-label="${diffLabel(d)}">${[1, 2, 3].map((i) => `<i class="${i <= d ? "" : "off"}"></i>`).join("")}</span>`;
 
-/* ---------------- 工具 ---------------- */
-const tierOf = (id) => COURSE.tiers.find((t) => t.id === id);
-const readyLessons = () => COURSE.stages.flatMap((s) => s.lessons).filter((l) => l.status === "ready");
-const findLesson = (id) => {
-  for (const s of COURSE.stages) {
-    const l = s.lessons.find((x) => x.id === id);
-    if (l) return { lesson: l, stage: s };
-  }
-  return null;
-};
+/* ---------------- course helpers ---------------- */
+const tierOf = (id) => COURSE.tiers.find((x) => x.id === id);
+const allLessons = () => COURSE.stages.flatMap((s) => s.lessons);
+const LESSON_INDEX = new Map();
+COURSE.stages.forEach((s) => s.lessons.forEach((l, i) => LESSON_INDEX.set(l.id, { lesson: l, stage: s, num: `${s.n}.${i + 1}` })));
+const findLesson = (id) => LESSON_INDEX.get(id) || null;
+const codeOf = (id) => findLesson(id)?.num || "";
 const relevant = (lesson) => !state.goal || (lesson.personas || []).includes(state.goal);
+const doneCount = (list) => list.filter((l) => state.done[l.id]).length;
+const nextLesson = () => allLessons().find((l) => !state.done[l.id]) || null;
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
-/* ---------------- 极简 Markdown ---------------- */
-function esc(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
-function inline(s) {
-  return esc(s)
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+/* ---------------- formulas ---------------- */
+function renderMath(root) { typesetAll(root); }
+// demos typeset math they inject with window.SP.renderMath(el) (see demos/_viz.js typeset())
+window.SP = { renderMath: (el) => renderMath(el), lang: () => lang(), isDark: () => false };
+
+/* ---------------- Markdown ---------------- */
+const escHTML = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const escAttr = escHTML;
+
+// inline: protect code / math / wiki-links first, then markdown, then restore
+function inline(src) {
+  if (!src) return "";
+  const store = [];
+  const keep = (html) => `\u0000${store.push(html) - 1}\u0000`;
+  let s = src;
+  s = s.replace(/\\\$/g, () => keep("$"));
+  s = s.replace(/`([^`]+)`/g, (_, c) => keep(`<code>${escHTML(c)}</code>`));
+  s = s.replace(/\\\((.+?)\\\)/g, (_, m) => keep(mathSpan(m, false)));
+  // pandoc-style $...$: opening $ not followed by space, closing $ not preceded by space and not followed by a digit
+  s = s.replace(/\$(?=\S)((?:[^$\\]|\\.)+?)(?<=\S)\$(?!\d)/g, (_, m) => keep(mathSpan(m, false)));
+  s = s.replace(/\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/g, (_, id, text) => keep(xrefLink(id, text)));
+  s = escHTML(s);
+  // whitelisted inline tags
+  s = s.replace(/&lt;(\/?)(sub|sup|kbd|br|mark|small)\s*\/?&gt;/g, "<$1$2>");
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, url) => `<img src="${url}" alt="${alt}" loading="lazy">`);
+  s = s.replace(/\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g, (_, text, url) => // allows one level of (…) in URLs, e.g. Wikipedia
+    /^#/.test(url) ? `<a href="${url}">${text}</a>` : `<a href="${url}" target="_blank" rel="noopener">${text}</a>`);
+  s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/(^|[^*\w])\*(?!\s)(.+?)(?<!\s)\*(?!\*)/g, "$1<em>$2</em>");
+  s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => store[+i]);
+  // nested restores (e.g. code inside link text)
+  s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => store[+i]);
+  return s;
 }
+function mathSpan(tex, display) {
+  return display
+    ? `<div class="math math-display" data-tex="${escAttr(tex.trim())}">${escHTML(tex.trim())}</div>`
+    : `<span class="math math-inline" data-tex="${escAttr(tex.trim())}">${escHTML(tex.trim())}</span>`;
+}
+function xrefLink(id, text) {
+  const hit = findLesson(id);
+  if (!hit) return `<span class="xref-missing" title="missing lesson: ${escAttr(id)}">${escHTML(text || id)}</span>`;
+  const label = text ? escHTML(text) : escHTML(L(hit.lesson, "title"));
+  return `<a class="xref" href="#lesson/${id}" title="${t("阶段", "Stage")} ${hit.num} · ${escAttr(L(hit.lesson, "title"))}"><span class="xref-num">${hit.num}</span>${label}</a>`;
+}
+
+const CALLOUTS = {
+  key:     ["🔑", "核心结论", "Key idea"],
+  example: ["🧮", "算一算", "Worked example"],
+  think:   ["🤔", "想一想", "Think first"],
+  recall:  ["↩️", "回顾", "Recall"],
+  warn:    ["⚠️", "注意", "Watch out"],
+  history: ["📜", "历史", "History"],
+  deep:    ["🔬", "深挖一层", "Going deeper"],
+  fact:    ["📌", "最新现状", "State of play"],
+  alice:   ["👩‍💻", "Alice 的这笔交易", "Alice's transaction"],
+  formula: ["∑", "公式", "Formula"],
+};
+
+const HTML_BLOCK = /^<(figure|svg|div|table|details|aside|p)\b/i;
+const LIST_RE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+
 function md(text) {
   if (!text) return "";
-  return text.trim().split(/\n\s*\n/).map((block) => {
-    const b = block.trim();
-    if (b.startsWith("### ")) return `<h4 class="subhead">${inline(b.slice(4))}</h4>`;
-    if (b.startsWith("- ")) {
-      const items = b.split("\n").map((l) => `<li>${inline(l.replace(/^-\s+/, ""))}</li>`).join("");
-      return `<ul>${items}</ul>`;
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  let i = 0, out = "";
+  const isBlank = (l) => !l || !l.trim();
+  const startsBlock = (l) => /^(#{2,4}\s|```|\$\$|>|\||::demo\[)/.test(l.trim()) || HTML_BLOCK.test(l.trim()) || LIST_RE.test(l);
+
+  while (i < lines.length) {
+    const line = lines[i], tl = line.trim();
+    if (isBlank(line)) { i++; continue; }
+
+    // fenced code
+    if (tl.startsWith("```")) {
+      const langTag = tl.slice(3).trim(); const buf = []; i++;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) buf.push(lines[i++]);
+      i++;
+      out += `<pre class="code"${langTag ? ` data-lang="${escAttr(langTag)}"` : ""}><code>${escHTML(buf.join("\n"))}</code></pre>`;
+      continue;
     }
-    if (b.startsWith("> ")) return `<blockquote>${inline(b.replace(/^>\s?/gm, ""))}</blockquote>`;
-    return `<p>${inline(b)}</p>`;
+    // display math
+    if (tl.startsWith("$$")) {
+      let body = tl.slice(2);
+      if (body.trim().endsWith("$$") && body.trim().length >= 2) { body = body.trim().slice(0, -2); i++; }
+      else {
+        const buf = [body]; i++;
+        while (i < lines.length && !lines[i].trim().endsWith("$$")) buf.push(lines[i++]);
+        if (i < lines.length) { buf.push(lines[i].trim().slice(0, -2)); i++; }
+        body = buf.join("\n");
+      }
+      out += mathSpan(body, true);
+      continue;
+    }
+    // inline demo directive
+    const dm = tl.match(/^::demo\[([a-z0-9-]+)\]$/);
+    if (dm) { out += `<div class="inline-demo" data-demo="${dm[1]}"></div>`; i++; continue; }
+    // raw HTML block (figure / svg / table / details …) — passed through verbatim until its tag closes
+    const hm = tl.match(HTML_BLOCK);
+    if (hm) {
+      const tag = hm[1].toLowerCase(); const buf = []; let depth = 0;
+      const openRe = new RegExp(`<${tag}\\b`, "gi"), closeRe = new RegExp(`</${tag}>`, "gi");
+      do {
+        const l = lines[i];
+        depth += (l.match(openRe) || []).length - (l.match(closeRe) || []).length;
+        buf.push(l); i++;
+      } while (i < lines.length && depth > 0);
+      out += processRawHTML(buf.join("\n"));
+      continue;
+    }
+    // headings
+    const h = tl.match(/^(#{2,4})\s+(.*)$/);
+    if (h) {
+      const lvl = h[1].length, txt = h[2];
+      const tag = lvl === 2 ? "h3" : lvl === 3 ? "h4" : "h5";
+      const slug = "s-" + slugify(txt);
+      out += `<${tag} class="subhead lvl${lvl}" id="${slug}">${inline(txt)}</${tag}>`;
+      i++; continue;
+    }
+    // blockquote / callout
+    if (tl.startsWith(">")) {
+      const buf = [];
+      while (i < lines.length && lines[i].trim().startsWith(">")) buf.push(lines[i++].trim().replace(/^>\s?/, ""));
+      const cm = buf[0].match(/^\[!(\w+)\]\s*(.*)$/);
+      if (cm && CALLOUTS[cm[1].toLowerCase()]) {
+        const type = cm[1].toLowerCase(), [icon, zh, en] = CALLOUTS[type];
+        const title = cm[2] ? inline(cm[2]) : t(zh, en);
+        const body = buf.slice(1);
+        if (type === "think") {
+          const sep = body.findIndex((l) => /^-{3,}$/.test(l.trim()));
+          const q = sep >= 0 ? body.slice(0, sep) : body, a = sep >= 0 ? body.slice(sep + 1) : [];
+          out += `<div class="callout callout-think"><div class="callout-title"><span class="ci">${icon}</span>${title}</div>${md(q.join("\n"))}` +
+            (a.length ? `<details class="reveal"><summary>${t("想好了？点开看答案", "Got an answer? Reveal")}</summary><div class="reveal-body">${md(a.join("\n"))}</div></details>` : "") + `</div>`;
+        } else {
+          out += `<div class="callout callout-${type}"><div class="callout-title"><span class="ci">${icon}</span>${title}</div>${md(body.join("\n"))}</div>`;
+        }
+      } else out += `<blockquote>${md(buf.join("\n"))}</blockquote>`;
+      continue;
+    }
+    // table
+    if (tl.startsWith("|") && i + 1 < lines.length && /^\|?\s*:?-{2,}/.test(lines[i + 1].trim())) {
+      const rows = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) rows.push(lines[i++].trim());
+      const split = (r) => r.replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim().split(/(\$[^$]*\$)/).map((part, k) => (k % 2 ? part : part.replace(/\\\|/g, "|"))).join(""));
+      const head = split(rows[0]), aligns = split(rows[1]).map((c) => (/^:-+:$/.test(c) ? "center" : /-+:$/.test(c) ? "right" : ""));
+      const th = head.map((c, k) => `<th${aligns[k] ? ` style="text-align:${aligns[k]}"` : ""}>${inline(c)}</th>`).join("");
+      const body = rows.slice(2).map((r) => `<tr>${split(r).map((c, k) => `<td${aligns[k] ? ` style="text-align:${aligns[k]}"` : ""}>${inline(c)}</td>`).join("")}</tr>`).join("");
+      out += `<div class="table-wrap"><table><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
+      continue;
+    }
+    // lists
+    if (LIST_RE.test(line)) {
+      const buf = [];
+      while (i < lines.length) {
+        const l = lines[i];
+        if (isBlank(l)) {
+          // a blank line ends the list unless the next line continues it
+          if (i + 1 < lines.length && (LIST_RE.test(lines[i + 1]) || /^\s{2,}\S/.test(lines[i + 1]))) { buf.push(""); i++; continue; }
+          break;
+        }
+        if (!LIST_RE.test(l) && !/^\s{2,}\S/.test(l) && buf.length && startsBlock(l)) break;
+        buf.push(l); i++;
+      }
+      out += renderList(buf);
+      continue;
+    }
+    // paragraph
+    const buf = [];
+    while (i < lines.length && !isBlank(lines[i]) && !(buf.length && startsBlock(lines[i]))) buf.push(lines[i++].trim());
+    out += `<p>${inline(buf.join(" "))}</p>`;
+  }
+  return out;
+}
+function renderList(lines) {
+  // group into items by the minimum indent
+  const items = []; let cur = null;
+  const baseIndent = Math.min(...lines.filter((l) => LIST_RE.test(l)).map((l) => l.match(/^\s*/)[0].length));
+  let ordered = false;
+  for (const l of lines) {
+    const m = l.match(LIST_RE);
+    if (m && m[1].length === baseIndent) {
+      if (cur === null) ordered = /\d/.test(m[2]);
+      cur = { first: m[3], rest: [] }; items.push(cur);
+    } else if (cur) cur.rest.push(l.slice(Math.min(baseIndent + 2, l.match(/^\s*/)[0].length)));
+  }
+  const tag = ordered ? "ol" : "ul";
+  const lis = items.map((it) => {
+    const task = it.first.match(/^\[([ xX])\]\s+(.*)$/);
+    const head = task ? `<span class="task ${task[1] !== " " ? "on" : ""}">${task[1] !== " " ? "☑" : "☐"}</span> ${inline(task[2])}` : inline(it.first);
+    const rest = it.rest.filter((x) => x.trim()).length ? md(it.rest.join("\n")) : "";
+    return `<li>${head}${rest}</li>`;
   }).join("");
+  return `<${tag}>${lis}</${tag}>`;
+}
+function processRawHTML(html) {
+  // allow $…$ / $$…$$ inside figcaptions & table cells of raw HTML blocks
+  return html.replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => mathSpan(m, true))
+    .replace(/(<(?:figcaption|td|th|li|p|span|div)[^>]*>)([^<]*)/g, (all, open, txt) =>
+      /\$|\[\[|\*\*|`/.test(txt) ? open + inlineKeepText(txt) : all);
+}
+function inlineKeepText(txt) { return inline(txt.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")); }
+function slugify(s) { return s.toLowerCase().replace(/[`*$\\{}()[\]]/g, "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 60); }
+
+/* ---------------- lesson file parser ---------------- */
+// ---\nkey: value\n---\n# Title\n> hook\n## @section …
+function parseLesson(src) {
+  src = src.replace(/\r\n?/g, "\n").replace(/^﻿/, "");
+  const meta = {};
+  const fm = src.match(/^---\n([\s\S]*?)\n---\n/);
+  if (fm) {
+    for (const line of fm[1].split("\n")) {
+      const m = line.match(/^(\w+):\s*(.*)$/);
+      if (m) meta[m[1]] = m[2].trim();
+    }
+    src = src.slice(fm[0].length);
+  }
+  const lesson = { meta, sections: {} };
+  const tm = src.match(/^#\s+(.+)$/m);
+  if (tm) lesson.title = tm[1].trim();
+  const parts = src.split(/^##\s+@(\w+)\s*$/m);
+  lesson.preamble = parts[0].replace(/^#\s+.+$/m, "").trim();
+  for (let k = 1; k < parts.length; k += 2) lesson.sections[parts[k].toLowerCase()] = parts[k + 1].trim();
+  lesson.hook = lesson.sections.hook || lesson.preamble.replace(/^>\s?/gm, "").trim();
+  return lesson;
+}
+function parseQuiz(text) {
+  const qs = []; let cur = null;
+  for (const raw of (text || "").split("\n")) {
+    const l = raw.trim();
+    if (!l) continue;
+    let m;
+    if ((m = l.match(/^\d+[.)]\s+(.*)$/))) { cur = { q: m[1], options: [], answer: -1, explain: "" }; qs.push(cur); }
+    else if (cur && (m = l.match(/^[-*]\s+\[([ xX])\]\s+(.*)$/))) { if (m[1] !== " ") cur.answer = cur.options.length; cur.options.push(m[2]); }
+    else if (cur && l.startsWith(">")) cur.explain += (cur.explain ? " " : "") + l.replace(/^>\s?/, "");
+    else if (cur && !cur.options.length) cur.q += " " + l;
+  }
+  return qs.filter((q) => q.options.length >= 2 && q.answer >= 0);
+}
+function listItems(text) {
+  const items = []; let cur = null;
+  for (const raw of (text || "").split("\n")) {
+    const m = raw.match(/^[-*]\s+(.*)$/);
+    if (m) { cur = m[1]; items.push(cur); }
+    else if (raw.trim() && items.length) items[items.length - 1] += " " + raw.trim();
+  }
+  return items;
 }
 
-/* ---------------- 术语小卡片 + 课程间交叉引用（渲染后自动处理正文） ---------------- */
-// 阶段.序号 → 课程 id 的映射（用于把「阶段 X.Y」「Stage X.Y」变成可点链接）
-const XREF = (() => {
-  const m = new Map();
-  for (const s of COURSE.stages) {
-    s.lessons.forEach((l, i) => m.set(`${s.n}.${i + 1}`, l.id));
-    if (s.lessons[0]) m.set(`${s.n}`, s.lessons[0].id);
-  }
-  return m;
-})();
-
+/* ---------------- glossary cards (decorate DOM after render; lesson text is untouched) ---------------- */
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-// 收集正文里可处理的文本节点（跳过代码/链接/标题/演示/测验/已处理过的）
 function lessonTextNodes(root) {
-  const SKIP_TAG = new Set(["CODE", "A", "H1", "H2", "H3", "H4", "H5", "BUTTON", "INPUT", "LABEL", "SELECT", "TEXTAREA", "SCRIPT", "STYLE", "SVG"]);
-  const SKIP_SEL = ".section-h,.breadcrumb,.diff-badge,.lsn-tag,.fallback-note,.depth-toggle,.lsn-nav,#demo-mount,#quiz,.gloss,.xref,.further";
+  const SKIP_TAG = new Set(["CODE", "PRE", "A", "H1", "H2", "H3", "H4", "H5", "BUTTON", "INPUT", "LABEL", "SELECT", "TEXTAREA", "SCRIPT", "STYLE", "SVG", "SUMMARY"]);
+  const SKIP_SEL = ".katex,.math,.section-h,.breadcrumb,.lsn-meta,.lsn-tag,.view-switch,.lsn-nav,.demo-mount,.inline-demo,.demo,.quiz,.gloss,.xref,.further,.callout-title,figure,.next-card,.bridge-h";
   const out = [];
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(n) {
@@ -97,8 +313,6 @@ function lessonTextNodes(root) {
   while (w.nextNode()) out.push(w.currentNode);
   return out;
 }
-
-// 把一个文本节点里所有正则匹配替换成元素；makeEl 返回 null 则保留原文不处理该匹配
 function wrapInNode(node, regex, makeEl) {
   const text = node.nodeValue;
   regex.lastIndex = 0;
@@ -109,330 +323,564 @@ function wrapInNode(node, regex, makeEl) {
     if (!el) continue;
     if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
     frag.appendChild(el);
-    last = m.index + m[0].length;
-    any = true;
+    last = m.index + m[0].length; any = true;
   }
   if (any) {
     if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
     node.parentNode.replaceChild(frag, node);
   }
 }
-
-function decorateLesson(root) {
-  if (!root) return;
+let glossCache = null;
+function glossIndex() {
   const l = lang();
-
-  // 1) 交叉引用：阶段 X.Y / 回扣 X.Y / Stage X.Y / callback X.Y → 跳转链接
-  const xrefRe = l === "en"
-    ? /\b(?:Stage|callback)\s+(\d+)(?:\.(\d+))?/gi
-    : /(?:阶段|回扣)\s*(\d+)(?:\.(\d+))?/g;
+  if (glossCache && glossCache.lang === l) return glossCache;
+  const byKey = new Map(), allTerms = [];
+  GLOSSARY.forEach((e, idx) => {
+    const o = e[l]; if (!o || !o.terms || !o.terms.length) return;
+    for (const term of o.terms) {
+      const key = l === "en" ? term.toLowerCase() : term;
+      if (!byKey.has(key)) byKey.set(key, { idx, title: o.terms[0], def: o.def });
+      allTerms.push(term);
+    }
+  });
+  const alt = [...new Set(allTerms)].sort((a, b) => b.length - a.length).map(escRe).join("|");
+  const re = alt ? (l === "en" ? new RegExp(`(?<![A-Za-z0-9-])(?:${alt})(?![A-Za-z0-9-])`, "gi") : new RegExp(`(?:${alt})`, "g")) : null;
+  glossCache = { lang: l, re, byKey };
+  return glossCache;
+}
+function decorateGlossary(root) {
+  const { re, byKey } = glossIndex();
+  if (!re) return;
+  const l = lang(), used = new Set(); // one card per glossary entry per lesson (first occurrence)
   for (const node of lessonTextNodes(root)) {
-    wrapInNode(node, xrefRe, (m) => {
-      const id = XREF.get(m[2] ? `${m[1]}.${m[2]}` : `${m[1]}`);
-      if (!id) return null;
-      const a = document.createElement("a");
-      a.className = "xref"; a.href = `#lesson/${id}`; a.textContent = m[0];
-      return a;
+    wrapInNode(node, re, (m) => {
+      const hit = byKey.get(l === "en" ? m[0].toLowerCase() : m[0]);
+      if (!hit || used.has(hit.idx)) return null;
+      used.add(hit.idx);
+      const span = document.createElement("span");
+      span.className = "gloss"; span.tabIndex = 0; span.textContent = m[0];
+      const card = document.createElement("span");
+      card.className = "gloss-card"; card.setAttribute("role", "note");
+      const b = document.createElement("b"); b.textContent = hit.title; card.appendChild(b);
+      card.appendChild(document.createTextNode(hit.def));
+      span.appendChild(card);
+      return span;
     });
   }
-
-  // 2) 术语小卡片：词库里每个词在本节首次出现时加虚线下划线 + hover 定义
-  if (Array.isArray(GLOSSARY) && GLOSSARY.length) {
-    const defByKey = new Map(); const allTerms = [];
-    for (const e of GLOSSARY) {
-      const o = e[l]; if (!o || !o.terms) continue;
-      for (const term of o.terms) {
-        const key = l === "en" ? term.toLowerCase() : term;
-        if (!defByKey.has(key)) defByKey.set(key, o.def); // 靠前的条目优先
-        allTerms.push(term);
-      }
-    }
-    const uniq = [...new Set(allTerms)].sort((a, b) => b.length - a.length);
-    const alt = uniq.map(escRe).join("|");
-    if (alt) {
-      const glossRe = l === "en"
-        ? new RegExp(`(?<![A-Za-z0-9])(?:${alt})(?![A-Za-z0-9])`, "gi")
-        : new RegExp(`(?:${alt})`, "g");
-      const used = new Set();
-      for (const node of lessonTextNodes(root)) {
-        wrapInNode(node, glossRe, (m) => {
-          const key = l === "en" ? m[0].toLowerCase() : m[0];
-          if (used.has(key) || !defByKey.has(key)) return null;
-          used.add(key);
-          const span = document.createElement("span");
-          span.className = "gloss"; span.tabIndex = 0; span.textContent = m[0];
-          const pop = document.createElement("span");
-          pop.className = "gloss-pop"; pop.textContent = defByKey.get(key);
-          span.appendChild(pop);
-          return span;
-        });
-      }
-    }
-  }
+}
+// keep hover cards inside the reading column (flip to the left edge when they would overflow)
+function wireGlossFlip(root) {
+  const place = (g) => {
+    const card = g.querySelector(".gloss-card");
+    if (!card || window.matchMedia("(max-width: 640px)").matches) return; // phones use a bottom sheet
+    card.classList.remove("flip");
+    const shown = card.getBoundingClientRect().width > 0;
+    if (!shown) card.style.display = "block";
+    const limit = Math.min(root.getBoundingClientRect().right, window.innerWidth) - 8;
+    if (card.getBoundingClientRect().right > limit) card.classList.add("flip");
+    if (!shown) card.style.display = "";
+  };
+  const hit = (e) => { const g = e.target.closest?.(".gloss"); if (g) place(g); };
+  root.addEventListener("pointerover", hit);
+  root.addEventListener("focusin", hit);
+}
+// on phones wide diagrams scroll sideways: add a hint above each one
+function decorateFigures(root) {
+  root.querySelectorAll("figure").forEach((f) => {
+    if (f.querySelector(".fig-hint") || f.closest(".demo")) return;
+    const p = document.createElement("span");
+    p.className = "fig-hint"; p.textContent = t("← 左右滑动查看完整图示 →", "← Swipe to see the whole diagram →");
+    f.prepend(p);
+  });
 }
 
-/* ---------------- 语言切换按钮（常驻右上角） ---------------- */
-function renderLangToggle() {
-  let el = document.getElementById("lang-toggle");
-  if (!el) {
-    el = document.createElement("button");
-    el.id = "lang-toggle";
-    document.body.appendChild(el);
-    el.addEventListener("click", () => {
-      state.lang = lang() === "en" ? "zh" : "en";
-      saveState(state);
-      renderLangToggle();
-      render();
-    });
-  }
-  el.textContent = lang() === "en" ? "中文" : "EN";
-  el.setAttribute("aria-label", lang() === "en" ? "Switch to Chinese" : "切换到 English");
+/* ---------------- shell: floating nav + closing block ---------------- */
+const ICON_MENU = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8"/></svg>`;
+function ringSVG(pct) {
+  const r = 8.5, c = 2 * Math.PI * r;
+  return `<svg class="ring" viewBox="0 0 22 22" aria-hidden="true"><circle class="bg" cx="11" cy="11" r="${r}"/><circle class="fg" cx="11" cy="11" r="${r}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${(c * (1 - pct / 100)).toFixed(2)}" transform="rotate(-90 11 11)"/></svg>`;
 }
-
-/* ---------------- 路由 ---------------- */
-async function render() {
-  const hash = location.hash.replace(/^#/, "");
-  if (hash.startsWith("lesson/")) await renderLesson(hash.slice("lesson/".length));
-  else renderRoadmap();
-  window.scrollTo(0, 0);
-}
-window.addEventListener("hashchange", render);
-
-/* ---------------- 视图：路线图 ---------------- */
-function renderRoadmap() {
-  const total = readyLessons().length;
-  const doneN = readyLessons().filter((l) => state.done[l.id]).length;
+function renderChrome(view) {
+  document.documentElement.lang = lang() === "en" ? "en" : "zh-CN";
+  document.title = `${L(COURSE, "title")}${view.title ? " · " + view.title : ""}`;
+  const total = allLessons().length, doneN = doneCount(allLessons());
   const pct = total ? Math.round((doneN / total) * 100) : 0;
 
-  let html = `
-    <header class="hd">
-      <h1 class="hd-title"><span class="hd-logo">${LOGO}</span>${L(COURSE, "title")}</h1>
-      <p class="hd-sub">${L(COURSE, "subtitle")}</p>
-      <div class="hd-bar">
-        <div class="progress">
-          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-          <div class="progress-text">${t("已完成", "Completed")} ${doneN} / ${total} ${t("节", "lessons")} · ${pct}%</div>
-        </div>
-        <div class="goals" role="group" aria-label="${t("学习目标", "Learning goal")}">
-          <span class="goals-label">${t("我的目标：", "My goal:")}</span>
-          ${COURSE.goals.map((g) => `<button class="goal-chip" data-goal="${g.id}" aria-pressed="${state.goal === g.id}">${L(g, "label")}</button>`).join("")}
-        </div>
+  let nav = document.getElementById("nav");
+  if (!nav) {
+    nav = document.createElement("header");
+    nav.className = "nav"; nav.id = "nav";
+    document.body.prepend(nav);
+    const bar = document.createElement("div"); bar.className = "readbar"; bar.id = "readbar";
+    document.body.prepend(bar);
+  }
+  nav.innerHTML = `
+    <div class="nav-inner">
+      <a class="nav-brand" href="#" aria-label="${t("聪之路 · 路线图", "Satoshi Path · roadmap")}">
+        <img class="nav-logo" src="${LOGO_H}" alt="Droplet Labs" width="1422" height="314">
+        <span class="nav-sep"></span>
+        <span class="nav-course">${t("<b>聪</b>之路", "<b>Satoshi</b> Path")}</span>
+      </a>
+      <span class="nav-spacer"></span>
+      <div class="nav-actions">
+        <span class="nav-prog" title="${t("已完成", "Completed")} ${doneN}/${total}">${ringSVG(pct)}<span class="t">${doneN} / ${total}</span></span>
+        ${view.kind === "lesson" ? `<button class="nav-btn nav-menu-btn" data-sbtoggle aria-label="${t("课程目录", "Lessons")}">${ICON_MENU}<span class="t">${t("目录", "Lessons")}</span></button>` : ""}
+        <button class="nav-btn paper" data-lang aria-label="${t("Switch to English", "切换到中文")}">${t("EN", "中文")}</button>
       </div>
-    </header>`;
-
-  html += `
-    <section class="philosophy">
-      <h2 class="ph-title">${t("设计理念", "Design Philosophy")}</h2>
-      <p class="ph-lead">${t("把比特币拆成一条<strong>从浅到深</strong>的主线，让任何零基础的人，都能一步步走到“能跑节点、读源码、亲手构造一笔交易”。", "Bitcoin laid out as one <strong>shallow-to-deep</strong> path, so anyone starting from zero can walk all the way to running a node, reading the source, and building a transaction by hand.")}</p>
-      <div class="ph-grid">
-        <div class="ph-card"><div class="ph-ic">🧭</div><h3>${t("一条主线", "One Path")}</h3><p>${t("11 个阶段、4 个深度层（入门 → 原理 → 系统 → 精通），后面的硬核都建立在前面的直觉之上。", "11 stages across 4 depth tiers (Beginner → Principles → Systems → Mastery); every hardcore part builds on earlier intuition.")}</p></div>
-        <div class="ph-card"><div class="ph-ic">🔬</div><h3>${t("处处可玩", "Hands-On")}</h3><p>${t("每节配一个浏览器内交互演示，很多是真算——真实 SHA-256、ECDSA 签名、挖矿、默克尔证明。", "Every lesson has an in-browser interactive demo; many compute for real — true SHA-256, ECDSA signatures, mining, Merkle proofs.")}</p></div>
-        <div class="ph-card"><div class="ph-ic">🧩</div><h3>${t("固定模板", "Fixed Template")}</h3><p>${t("直觉 → 原理（可折叠）→ 演示 → 类比 → 常见误解 → 自测 → 延伸，认知负担最小。", "Intuition → Mechanics (collapsible) → Demo → Analogy → Misconceptions → Quiz → Further reading. Minimal cognitive load.")}</p></div>
-        <div class="ph-card"><div class="ph-ic">🔒</div><h3>${t("本地优先", "Local-First")}</h3><p>${t("进度只存在你自己的浏览器，纯本地、不上传，与比特币的自托管精神一致。", "Progress lives only in your own browser — fully local, never uploaded, in the spirit of self-custody.")}</p></div>
-      </div>
-    </section>`;
-
-  if (total > 0 && doneN === total) {
-    html += `<div class="done-banner">${t(`🎉 恭喜！你已读完整条「聪之路」——全部 ${total} 节，从“为什么需要比特币”到“用代码构造一笔交易”。`, `🎉 Congratulations! You've completed the entire Droplet Labs · Satoshi Path — all ${total} lessons, from “Why Bitcoin” to “build a transaction in code.”`)}</div>`;
-  }
-
-  let lastTier = null;
-  for (const s of COURSE.stages) {
-    if (s.tier !== lastTier) { html += `<div class="tier-head">${L(tierOf(s.tier), "label")}</div>`; lastTier = s.tier; }
-    html += stageHTML(s);
-  }
-  app.innerHTML = `<div class="home">${html}</div>`;
-
-  app.querySelectorAll("[data-goal]").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      state.goal = state.goal === btn.dataset.goal ? null : btn.dataset.goal;
-      saveState(state);
-      renderRoadmap();
-    }));
-  app.querySelectorAll("[data-open]").forEach((el) =>
-    el.addEventListener("click", () => { location.hash = `lesson/${el.dataset.open}`; }));
-}
-
-function stageHTML(s) {
-  const color = tierOf(s.tier).color;
-  const ready = s.lessons.filter((l) => l.status === "ready");
-  const stageDone = ready.length > 0 && ready.every((l) => state.done[l.id]);
-  const chips = s.lessons.length
-    ? s.lessons.map((l) => {
-        const done = state.done[l.id];
-        const rec = state.goal && relevant(l);
-        const dim = state.goal && !relevant(l);
-        return `
-          <button class="chip ${dim ? "dim" : ""} ${rec ? "rec" : ""}" data-open="${l.id}">
-            <span class="chip-mark ${done ? "done" : ""}">${done ? "✓" : ""}</span>
-            <span class="chip-title">${L(l, "title")}</span>
-            ${stars(l.difficulty)}
-            ${rec ? `<span class="rec-badge">${t("推荐", "Pick")}</span>` : ""}
-            <span class="chip-arrow">→</span>
-          </button>`;
-      }).join("")
-    : `<div class="chip chip-soon"><span class="chip-mark"></span>${t("课程编写中…", "Coming soon…")}</div>`;
-
-  return `
-    <section class="stage ${stageDone ? "done" : ""}">
-      <div class="stage-num" style="background:${color}">${stageDone ? "✓" : s.n}</div>
-      <div class="stage-body">
-        <div class="stage-title">${L(s, "title")}${stageDone ? `<span class="stage-done-badge">${t("已完成", "Done")}</span>` : ""}</div>
-        <p class="stage-blurb">${L(s, "blurb")}</p>
-        <div class="chips">${chips}</div>
-      </div>
-    </section>`;
-}
-
-/* ---------------- 左侧导航栏 ---------------- */
-function sidebarHTML(currentId) {
-  const total = readyLessons().length;
-  const doneN = readyLessons().filter((l) => state.done[l.id]).length;
-  const pct = total ? Math.round((doneN / total) * 100) : 0;
-  let html = `<nav class="sidebar">
-    <div class="sb-home" data-back><span class="hd-logo">${LOGO}</span>${L(COURSE, "title")}</div>
-    <div class="sb-progress">${t("已完成", "Done")} ${doneN}/${total} · ${pct}%</div>`;
-  for (const s of COURSE.stages) {
-    const color = tierOf(s.tier).color;
-    html += `<div class="sb-stage"><div class="sb-stage-h"><span class="n" style="background:${color}">${s.n}</span>${L(s, "title")}</div>`;
-    html += s.lessons.length
-      ? s.lessons.map((l) => {
-          const dim = state.goal && !relevant(l);
-          return `<div class="sb-lesson${l.id === currentId ? " active" : ""}${dim ? " dim" : ""}" data-go="${l.id}"><span class="sb-check">${state.done[l.id] ? "✓" : ""}</span><span class="sb-t">${L(l, "title")}</span>${stars(l.difficulty)}</div>`;
-        }).join("")
-      : `<div class="sb-lesson soon"><span class="sb-check"></span>${t("课程编写中…", "Coming soon…")}</div>`;
-    html += `</div>`;
-  }
-  return html + `</nav>`;
-}
-
-/* ---------------- 视图：课程页 ---------------- */
-async function renderLesson(id) {
-  const hit = findLesson(id);
-  if (!hit) { location.hash = ""; return; }
-
-  let data, fellBack = false;
-  try {
-    if (lang() === "en") {
-      try { data = (await import(enModulePath(hit.lesson.module) + "?v=" + V)).default; }
-      catch { data = (await import(hit.lesson.module + "?v=" + V)).default; fellBack = true; }
-    } else {
-      data = (await import(hit.lesson.module + "?v=" + V)).default;
-    }
-  } catch (e) {
-    app.innerHTML = `<button class="back" data-back>← ${t("返回路线图", "Back to roadmap")}</button>
-      <div class="demo-warn">${t("课程加载失败", "Failed to load lesson")}：${esc(String(e))}</div>`;
-    app.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => { location.hash = ""; }));
-    return;
-  }
-
-  const done = !!state.done[id];
-  const prereq = (data.prereqs || []).map((p) => {
-    const ph = findLesson(p);
-    return ph ? `<a href="#lesson/${p}">${L(ph.lesson, "title")}</a>` : p;
-  }).join(t("、", ", "));
-
-  const seq = readyLessons();
-  const si = seq.findIndex((l) => l.id === id);
-  const prevL = seq[si - 1], nextL = seq[si + 1];
-  const navHTML = `
-    <div class="lsn-nav">
-      ${prevL ? `<button class="navbtn" data-go="${prevL.id}">← ${t("上一课", "Prev")}<span>${L(prevL, "title")}</span></button>` : "<span></span>"}
-      ${nextL ? `<button class="navbtn navbtn-next" data-go="${nextL.id}">${t("下一课", "Next")} →<span>${L(nextL, "title")}</span></button>` : "<span></span>"}
     </div>`;
 
-  const SH = (icon, zh, en) => `<div class="section-h">${icon} ${t(zh, en)}</div>`;
+  let foot = document.getElementById("closing");
+  if (!foot) {
+    foot = document.createElement("footer");
+    foot.className = "closing"; foot.id = "closing";
+    document.body.appendChild(foot);
+  }
+  foot.innerHTML = `
+    <div class="closing-inner">
+      <div class="closing-top">
+        <div>
+          <h2>${t("不信任，<em>去验证</em>。", "Don't trust. <em>Verify.</em>")}</h2>
+          <p>${t("聪之路是 Droplet Labs 学习路径系列的一门：一笔真实的交易、四把钥匙，从零走到能读懂原始字节、跑自己的节点、亲手签名一笔交易。", "Satoshi Path is part of the Droplet Labs learning paths: one real transaction and four keys, from zero to reading raw bytes, running your own node and signing a transaction yourself.")}</p>
+        </div>
+        <div class="closing-links">
+          <a class="btn btn-line btn-sm" href="${LINKS.paths}" target="_blank" rel="noopener">${t("全部学习路径", "All learning paths")} <span class="arrow">↗</span></a>
+          <a class="btn btn-paper btn-sm" href="${LINKS.site}" target="_blank" rel="noopener">Droplet Labs <span class="arrow">↗</span></a>
+        </div>
+      </div>
+      <div class="closing-bottom">
+        <img class="footer-logo" src="${LOGO_S}" alt="Droplet Labs" width="1005" height="405">
+        <div class="legal">
+          <span>© 2026 Droplet Labs</span>
+          <span>${t("本课程只讲原理、机制与历史，不构成任何投资建议。教学用助记词是公开的，切勿向其地址转入真实资金。", "Principles, mechanics and history only — nothing here is investment advice. The teaching mnemonics are public; never send real funds to them.")}</span>
+        </div>
+        <div class="closing-actions">
+          <button type="button" data-lang>${t("English", "中文")}</button>
+          <a href="#" data-top>${t("回到顶部 ↑", "Back to top ↑")}</a>
+        </div>
+      </div>
+    </div>`;
+
+  document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
+    state.lang = lang() === "en" ? "zh" : "en"; saveState(state); render({ keepScroll: false });
+  }));
+  foot.querySelector("[data-top]").addEventListener("click", (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  nav.querySelector("[data-sbtoggle]")?.addEventListener("click", () => document.body.classList.toggle("sb-open"));
+}
+
+/* ---------------- routing ---------------- */
+let cleanup = [];
+const onCleanup = (fn) => cleanup.push(fn);
+let renderToken = 0;
+async function render(opts = {}) {
+  cleanup.forEach((fn) => { try { fn(); } catch { /* */ } }); cleanup = [];
+  document.body.classList.remove("sb-open");
+  const hash = location.hash.replace(/^#/, "");
+  const token = ++renderToken;
+  if (hash.startsWith("lesson/")) await renderLesson(hash.slice(7), token);
+  else renderRoadmap(hash);
+  if (!opts.keepScroll && !(hash && !hash.startsWith("lesson/"))) window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", () => render());
+
+/* ---------------- home / roadmap ---------------- */
+const STEPS = [["我们走到哪了", "Where we are"], ["直觉", "Intuition"], ["深入原理", "Deep dive"], ["动手玩", "Try it"], ["类比", "Analogy"], ["常见误解", "Misconceptions"], ["要点", "Takeaways"], ["自测", "Quiz"]];
+const PRINCIPLES = [
+  [["一条故事线", "One storyline"], ["全程跟着 Alice 付给 Bob 的 10 万聪（一笔真实、已签名的交易），每一课解锁它的一层。", "Follow Alice's 100,000-sat payment to Bob — a real, fully signed transaction — as every lesson unlocks one more layer of it."]],
+  [["看得懂的公式", "Readable formulas"], ["所有公式都排版成真正的数学式，逐项解释，并代入真实数字算一遍。", "Every formula is typeset as real math, explained symbol by symbol, and worked through with real numbers."]],
+  [["真算的演示", "Demos that compute"], ["浏览器里跑经官方测试向量验证的 SHA-256、secp256k1、Schnorr、BIP32/39 与交易签名。", "SHA-256, secp256k1, Schnorr, BIP32/39 and transaction signing run in your browser, verified against official test vectors."]],
+  [["本地优先 · 非投资建议", "Local-first · not advice"], ["进度只存在你自己的浏览器；课程只讲原理、机制与历史。", "Progress stays in your own browser; the course teaches principles, mechanics and history only."]],
+];
+const KEY_WHERE = [["阶段 1 · 3 · 7 · 8", "Stages 1 · 3 · 7 · 8"], ["阶段 2 · 5 · 10", "Stages 2 · 5 · 10"], ["阶段 2 · 6 · 11", "Stages 2 · 6 · 11"], ["阶段 2 · 5 · 10", "Stages 2 · 5 · 10"]];
+
+function renderRoadmap(anchor) {
+  renderChrome({ kind: "home" });
+  const ls = allLessons(), total = ls.length, doneN = doneCount(ls);
+  const pct = total ? Math.round((doneN / total) * 100) : 0;
+  const next = nextLesson();
+  const demoCount = 167;
+  const tiers = COURSE.tiers.map((tr) => {
+    const tl = COURSE.stages.filter((s) => s.tier === tr.id).flatMap((s) => s.lessons);
+    return { ...tr, total: tl.length, done: doneCount(tl) };
+  });
+  const cta = next
+    ? `<a class="btn btn-ink" href="#lesson/${next.id}"><span class="btn-text"><small>${doneN ? t("继续学习", "Continue") : t("从这里开始", "Start here")} · ${codeOf(next.id)}</small>${escHTML(L(next, "title"))}</span><span class="arrow">→</span></a>`
+    : `<a class="btn btn-ink" href="#lesson/${ls[0].id}">${t("重温第一课", "Revisit lesson 0.1")} <span class="arrow">→</span></a>`;
+
+  let html = `
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="chip-label">Droplet Labs · ${t("学习路径", "Learning Path")}</span>
+        <h1>${t("聪之<em>路</em>", "Satoshi <em>Path</em>")}</h1>
+        <p class="hero-lede">${escHTML(L(COURSE, "subtitle"))}</p>
+        <ul class="hero-facts">
+          <li><b>${COURSE.stages.length}</b>${t("个阶段", "stages")}</li>
+          <li><b>${total}</b>${t("节课", "lessons")}</li>
+          <li><b>${demoCount}</b>${t("个交互演示", "live demos")}</li>
+          <li><b>2</b>${t("种语言", "languages")}</li>
+        </ul>
+        <div class="hero-cta">${cta}<a class="btn btn-line" href="#roadmap">${t("浏览路线图", "Browse the roadmap")} <span class="arrow">↓</span></a></div>
+      </div>
+      <aside class="panel prog-panel" aria-label="${t("学习进度", "Progress")}">
+        <img class="mark" src="${MARK}" alt="" aria-hidden="true">
+        <div class="label">${t("你的进度", "Your progress")}</div>
+        <div class="prog-top" style="margin-top:14px"><div><div class="prog-big">${pct}<small>%</small></div><div class="prog-sub">${t(`已完成 ${doneN} / ${total} 节`, `${doneN} of ${total} lessons completed`)}</div></div></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="tier-meter" title="${t("四个层的完成度", "Completion by tier")}">${tiers.map((tr) => `<i style="--c:${tr.color}" title="${escHTML(L(tr, "label"))} · ${tr.done}/${tr.total}"><b style="width:${tr.total ? (tr.done / tr.total) * 100 : 0}%"></b></i>`).join("")}</div>
+        ${next ? `<div class="next-up"><div class="label">${t("下一课", "Up next")}</div><a href="#lesson/${next.id}"><span class="code">${codeOf(next.id)}</span>${escHTML(L(next, "title"))}</a></div>` : ""}
+        <div class="goals" role="group" aria-label="${t("学习目标", "Learning goal")}">
+          <div class="label">${t("按目标突出课程", "Highlight lessons for")}</div>
+          <div class="goal-row">${COURSE.goals.map((g) => `<button class="goal-chip" data-goal="${g.id}" aria-pressed="${state.goal === g.id}">${escHTML(L(g, "label"))}</button>`).join("")}</div>
+        </div>
+      </aside>
+    </section>`;
+
+  if (total > 0 && doneN === total) html += `<div class="done-banner">${t(`🎉 恭喜！你已走完整条「聪之路」——全部 ${total} 节。`, `🎉 Congratulations — you've completed the entire Satoshi Path, all ${total} lessons.`)}</div>`;
+
+  html += `
+    <section class="sec">
+      <div class="sec-grid">
+        <div class="sec-head"><span class="label"><span class="dot"></span>${t("贯穿全课的主线", "The spine")}</span><h2>${t("一个问题，四把钥匙", "One problem, four keys")}</h2><p>${inline(L(COURSE, "thesis"))}</p></div>
+        <div class="ideas">${COURSE.threads.map((th, i) => `<article class="idea"><div class="idea-n">${"①②③④"[i]}</div><h3>${escHTML(L(th, "title").replace(/^[①②③④]\s*/, ""))}</h3><p>${escHTML(L(th, "text"))}</p><div class="where">${t(KEY_WHERE[i][0], KEY_WHERE[i][1])}</div></article>`).join("")}</div>
+      </div>
+    </section>
+    <section class="sec">
+      <div class="sec-grid">
+        <div class="sec-head"><span class="label"><span class="dot"></span>${t("每节课怎么学", "How a lesson works")}</span><h2>${t("固定八步，从直觉到深处", "Eight steps, from intuition to depth")}</h2><p>${t("零基础只读直觉就能懂；想深入的人展开“深入原理”，公式、字节与源码都在那里。", "Beginners can read the intuition alone; the deep dive holds the formulas, bytes and source for everyone who wants more.")}</p></div>
+        <div>
+          <ol class="steps">${STEPS.map((s) => `<li>${t(s[0], s[1])}</li>`).join("")}</ol>
+          <div class="principles">${PRINCIPLES.map(([h, p]) => `<div><h4>${t(h[0], h[1])}</h4><p>${t(p[0], p[1])}</p></div>`).join("")}</div>
+        </div>
+      </div>
+    </section>
+    <section class="sec" id="roadmap">
+      <div class="sec-head" style="margin-bottom:18px"><span class="label"><span class="dot"></span>${t("路线图", "Roadmap")}</span><h2>${t(`从零到专家的 ${COURSE.stages.length} 个阶段`, `${COURSE.stages.length} stages from zero to expert`)}</h2></div>
+      <nav class="tier-nav" aria-label="${t("按层跳转", "Jump to tier")}">${tiers.map((tr, i) => `<a href="#tier-${tr.id}" data-tier="${tr.id}" style="--c:${tr.color}"><i></i>${i + 1} · ${escHTML(L(tr, "label"))}</a>`).join("")}</nav>`;
+  for (const tr of tiers) {
+    const stages = COURSE.stages.filter((s) => s.tier === tr.id);
+    html += `
+      <section class="tier" id="tier-${tr.id}">
+        <div class="tier-grid">
+          <div class="tier-side" style="--c:${tr.color}">
+            <span class="label"><i></i>${t("第", "Tier ")}${COURSE.tiers.indexOf(COURSE.tiers.find((x) => x.id === tr.id)) + 1}${t(" 层", "")}</span>
+            <h2>${escHTML(L(tr, "label"))}</h2>
+            <p class="tb">${escHTML(L(tr, "blurb") || "")}</p>
+            <div class="tp">${tr.done} / ${tr.total} ${t("节已完成", "done")}<div class="bar"><b style="width:${tr.total ? (tr.done / tr.total) * 100 : 0}%"></b></div></div>
+          </div>
+          <div class="stages-list">${stages.map((s) => stageHTML(s, tr.color)).join("")}</div>
+        </div>
+      </section>`;
+  }
+  app.innerHTML = `<div class="home">${html}</div>`;
+  renderMath(app);
+
+  app.querySelectorAll("[data-goal]").forEach((btn) => btn.addEventListener("click", () => {
+    state.goal = state.goal === btn.dataset.goal ? null : btn.dataset.goal; saveState(state);
+    const y = window.scrollY; renderRoadmap(); window.scrollTo(0, y);
+  }));
+  app.querySelectorAll("[data-open]").forEach((el) => el.addEventListener("click", () => { location.hash = `lesson/${el.dataset.open}`; }));
+  app.querySelectorAll('a[href^="#tier-"], a[href="#roadmap"]').forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault(); document.querySelector(a.getAttribute("href"))?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+  const links = [...app.querySelectorAll(".tier-nav a")];
+  const io = new IntersectionObserver((ents) => {
+    ents.forEach((en) => { if (en.isIntersecting) links.forEach((l) => l.classList.toggle("on", l.dataset.tier === en.target.id.slice(5))); });
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  app.querySelectorAll(".tier").forEach((s) => io.observe(s));
+  onCleanup(() => io.disconnect());
+  setReadbar(null);
+  if (anchor) document.getElementById(anchor)?.scrollIntoView({ block: "start" });
+}
+
+function stageHTML(s, color) {
+  const d = doneCount(s.lessons), stageDone = s.lessons.length > 0 && d === s.lessons.length;
+  const chips = s.lessons.map((l, i) => {
+    const done = state.done[l.id], rec = state.goal && relevant(l), dim = state.goal && !relevant(l);
+    return `<button class="chip ${dim ? "dim" : ""} ${rec ? "rec" : ""}" data-open="${l.id}">
+        <span class="chip-mark ${done ? "done" : ""}">${done ? "✓" : ""}</span>
+        <span class="chip-code">${s.n}.${i + 1}</span>
+        <span class="chip-title">${escHTML(L(l, "title"))}${rec ? ` <span class="rec-badge">${t("推荐", "Pick")}</span>` : ""}</span>
+        ${stars(l.difficulty)}
+        <span class="chip-arrow">→</span>
+      </button>`;
+  }).join("");
+  return `
+    <article class="stage ${stageDone ? "done" : ""}">
+      <div class="stage-top">
+        <div class="stage-num" style="background:${color}">${stageDone ? "✓" : s.n}</div>
+        <div class="stage-body">
+          <div class="stage-title">${escHTML(L(s, "title"))}<span class="stage-count">${d}/${s.lessons.length}</span>${stageDone ? `<span class="stage-done-badge">${t("已完成", "Done")}</span>` : ""}</div>
+          <p class="stage-blurb">${escHTML(L(s, "blurb"))}</p>
+          ${s.question ? `<p class="stage-q">${escHTML(L(s, "question"))}</p>` : ""}
+        </div>
+      </div>
+      <div class="chips">${chips}</div>
+    </article>`;
+}
+
+/* ---------------- sidebar (lesson list) ---------------- */
+function sidebarHTML(currentId, currentStage) {
+  const total = allLessons().length, doneN = doneCount(allLessons());
+  let html = `<aside class="sidebar" id="sidebar" aria-label="${t("课程目录", "Lessons")}">
+    <div class="sb-head">
+      <button class="sb-home" data-back>← ${t("路线图", "Roadmap")}</button>
+      <span class="sb-progress">${doneN}/${total}</span>
+      <button class="sb-close" data-sbclose aria-label="${t("关闭", "Close")}">✕</button>
+    </div>`;
+  for (const s of COURSE.stages) {
+    const color = tierOf(s.tier).color;
+    html += `<details class="sb-stage"${s === currentStage ? " open" : ""}>
+      <summary><span class="n" style="background:${color}">${s.n}</span><span class="t">${escHTML(L(s, "title"))}</span><span class="c">${doneCount(s.lessons)}/${s.lessons.length}</span></summary>
+      <div class="sb-list">${s.lessons.map((l, i) => {
+        const dim = state.goal && !relevant(l);
+        return `<a class="sb-lesson${l.id === currentId ? " active" : ""}${dim ? " dim" : ""}" href="#lesson/${l.id}"><span class="sb-check">${state.done[l.id] ? "✓" : ""}</span><span class="cd">${s.n}.${i + 1}</span><span class="sb-t">${escHTML(L(l, "title"))}</span></a>`;
+      }).join("")}</div>
+    </details>`;
+  }
+  return html + `</aside>`;
+}
+
+/* ---------------- reading progress bar ---------------- */
+function setReadbar(el) {
+  const bar = document.getElementById("readbar");
+  if (!bar) return;
+  if (!el) { bar.style.width = "0"; return; }
+  const upd = () => {
+    const r = el.getBoundingClientRect(), h = r.height - window.innerHeight * 0.6;
+    bar.style.width = `${Math.max(0, Math.min(1, -r.top / (h > 0 ? h : 1))) * 100}%`;
+  };
+  upd();
+  window.addEventListener("scroll", upd, { passive: true });
+  window.addEventListener("resize", upd);
+  onCleanup(() => { window.removeEventListener("scroll", upd); window.removeEventListener("resize", upd); bar.style.width = "0"; });
+}
+
+/* ---------------- lesson page ---------------- */
+const lessonCache = new Map();
+async function fetchLesson(id) {
+  const key = lang() + "/" + id;
+  if (lessonCache.has(key)) return lessonCache.get(key);
+  let fellBack = false;
+  let res = await fetch(`./content/lessons/${lang()}/${id}.md?v=${V}`);
+  if (!res.ok && lang() === "en") { res = await fetch(`./content/lessons/zh/${id}.md?v=${V}`); fellBack = true; }
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = { ...parseLesson(await res.text()), fellBack };
+  lessonCache.set(key, data);
+  return data;
+}
+function readingMinutes(text) {
+  const cjk = (text.match(/[一-鿿]/g) || []).length;
+  const words = (text.replace(/[一-鿿]/g, " ").replace(/<[^>]+>/g, " ").match(/[A-Za-z0-9]+/g) || []).length;
+  return Math.max(3, Math.round(cjk / 380 + words / 230));
+}
+// "[Label](https://…) — note" → a reading card
+function furtherCard(item) {
+  const m = item.match(/^\s*\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)\s*(?:[—–-]+\s*)?(.*)$/);
+  if (!m) return `<li>${inline(item)}</li>`;
+  const [, label, url, note] = m;
+  return `<li><a class="fr" href="${url}" target="_blank" rel="noopener"><span>${inline(label)}${note ? `<small>${inline(note)}</small>` : ""}<span class="host">${escHTML(host(url))}</span></span><span class="ext">↗</span></a></li>`;
+}
+
+async function renderLesson(id, token) {
+  const hit = findLesson(id);
+  if (!hit) { location.hash = ""; return; }
+  let data;
+  try { data = await fetchLesson(id); } catch (e) {
+    renderChrome({ kind: "lesson" });
+    app.innerHTML = `<button class="btn btn-line btn-sm" data-back>← ${t("返回路线图", "Back to roadmap")}</button><div class="demo-warn" style="margin-top:16px">${t("课程加载失败", "Failed to load lesson")}：${escHTML(String(e))}</div>`;
+    app.querySelector("[data-back]").addEventListener("click", () => { location.hash = ""; });
+    return;
+  }
+  if (token !== renderToken) return;
+  const S = data.sections, meta = data.meta;
+  const title = L(hit.lesson, "title");
+  renderChrome({ kind: "lesson", title });
+  const tier = tierOf(hit.stage.tier);
+  const seq = allLessons(), si = seq.findIndex((l) => l.id === id);
+  const prevL = seq[si - 1], nextL = seq[si + 1];
+  const done = !!state.done[id];
+  const prereqs = (meta.prereqs || "").split(/[,\s]+/).filter(Boolean);
+  const quiz = parseQuiz(S.quiz);
+  const miscon = listItems(S.misconceptions), takeaways = listItems(S.takeaways), further = listItems(S.further);
+  const inlined = new Set([...[S.intuition, S.mechanics, S.analogy].join("\n").matchAll(/^::demo\[([a-z0-9-]+)\]/gm)].map((m) => m[1]));
+  const demos = (meta.demo || "").split(/[,\s]+/).filter((d) => d && !inlined.has(d)); // a main demo already placed inline is not mounted twice
+
+  // numbered sections (anchors feed the on-this-page list)
+  const secs = [];
+  const add = (key, zh, en, body, extra = "") => { if (body) secs.push({ key, label: t(zh, en), body, extra }); };
+  add("intuition", "直觉", "Intuition", S.intuition ? md(S.intuition) : "");
+  add("mechanics", "深入原理", "How it really works", S.mechanics ? md(S.mechanics) : "", " deep");
+  add("demo", "动手玩一玩", "Try it yourself", demos.map((d) => `<div class="demo-mount" data-demo="${d}"></div>`).join(""));
+  add("analogy", "类比", "Analogy", S.analogy ? md(S.analogy) : "");
+  add("miscon", "常见误解", "Common misconceptions", miscon.length ? `<ul class="miscon">${miscon.map((m) => `<li>${inline(m)}</li>`).join("")}</ul>` : "");
+  add("takeaways", "本节要点", "Key takeaways", takeaways.length ? `<ol>${takeaways.map((m) => `<li>${inline(m)}</li>`).join("")}</ol>` : "", " takeaways");
+  add("quiz", "自测", "Quick quiz", quiz.length ? `<div class="quiz" id="quiz"></div>` : "");
+  add("further", "延伸阅读", "Further reading", further.length ? `<ul class="further">${further.map(furtherCard).join("")}</ul>` : "");
+  const secHTML = secs.map((s, i) => `
+    <section class="section${s.extra}" id="sec-${s.key}"${s.key === "mechanics" ? " data-mech" : ""}>
+      <h2 class="section-h"><span class="no">${String(i + 1).padStart(2, "0")}</span>${s.label}</h2>
+      ${s.body}
+    </section>`).join("");
 
   app.innerHTML = `
     <div class="lesson-layout">
-      <button class="sb-toggle" data-sbtoggle>📚 ${t("课程目录", "Lessons")}</button>
-      ${sidebarHTML(id)}
-      <div class="lesson-main">
-    <div class="breadcrumb"><a data-back>${L(COURSE, "title")}</a> › ${t("阶段", "Stage")} ${hit.stage.n} · ${L(hit.stage, "title")}</div>
-    <h1 class="lsn-title">${L(data, "title") || data.title}<span class="diff-badge" title="${diffLabel(hit.lesson.difficulty)}">${stars(hit.lesson.difficulty)} ${diffLabel(hit.lesson.difficulty)}</span></h1>
-    ${fellBack ? `<div class="fallback-note">${t("（本节英文版正在翻译中，暂以中文显示）", "(English version of this lesson is being translated; showing Chinese for now.)")}</div>` : ""}
-    ${prereq ? `<div class="lsn-tag">${t("前置：", "Prerequisites: ")}${prereq}</div>` : ""}
-    <div class="oneliner">${inline(data.oneLiner)}</div>
-
-    <label class="depth-toggle"><input type="checkbox" id="depth" /> ${t("只看直觉版（隐藏「深入原理」）", "Intuition only (hide Mechanics)")}</label>
-
-    <div class="section">${SH("🧠", "直觉解释", "Intuition")}${md(data.intuition)}</div>
-    ${data.mechanics ? `<div class="section deep" id="mech">${SH("⚙️", "深入原理", "Mechanics")}${md(data.mechanics)}</div>` : ""}
-    ${data.demo ? `<div class="section">${SH("🔬", "动手玩一玩", "Try It Yourself")}<div id="demo-mount"></div></div>` : ""}
-    ${data.analogy ? `<div class="section">${SH("🪞", "类比", "Analogy")}${md(data.analogy)}</div>` : ""}
-    ${(data.misconceptions || []).length ? `<div class="section">${SH("⚠️", "常见误解", "Common Misconceptions")}<ul class="miscon">${data.misconceptions.map((m) => `<li>${inline(m)}</li>`).join("")}</ul></div>` : ""}
-    ${(data.quiz || []).length ? `<div class="section">${SH("✅", "自测", "Quick Quiz")}<div id="quiz"></div></div>` : ""}
-    ${(data.further || []).length ? `<div class="section">${SH("📚", "延伸阅读", "Further Reading")}<div class="further">${data.further.map((f) => `<a href="${f.url}" target="_blank" rel="noopener">${f.label} ↗</a>`).join("")}</div></div>` : ""}
-
-    <button class="complete ${done ? "done" : ""}" id="complete">${done ? t("✓ 已完成本节", "✓ Completed") : t("标记为已完成", "Mark as complete")}</button>
-    ${navHTML}
-      </div>
+      ${sidebarHTML(id, hit.stage)}
+      <article class="lesson-main">
+        <nav class="breadcrumb" aria-label="${t("位置", "Location")}"><a data-back>${t("路线图", "Roadmap")}</a><span class="sep">/</span><span class="tierdot" style="background:${tier.color}"></span><span>${escHTML(L(tier, "label"))}</span><span class="sep">/</span><span>${t("阶段", "Stage")} ${hit.stage.n} · ${escHTML(L(hit.stage, "title"))}</span></nav>
+        <h1 class="lsn-title">${escHTML(title)}</h1>
+        <div class="lsn-meta">
+          <span class="meta-pill">${t("第 ", "Lesson ")}${hit.num}${t(" 课", "")}</span>
+          <span class="meta-pill">${stars(hit.lesson.difficulty)}${diffLabel(hit.lesson.difficulty)}</span>
+          <span class="meta-pill">≈ ${readingMinutes(Object.values(S).join("\n"))} ${t("分钟阅读", "min read")}</span>
+          ${done ? `<span class="meta-pill" style="color:var(--green)">✓ ${t("已完成", "Completed")}</span>` : ""}
+        </div>
+        ${data.fellBack ? `<div class="fallback-note">(English version of this lesson is being written; showing Chinese for now.)</div>` : ""}
+        ${prereqs.length ? `<div class="lsn-tag">${t("前置：", "Builds on: ")}${prereqs.map((p) => xrefLink(p)).join(" ")}</div>` : ""}
+        <div class="oneliner">${inline(data.hook.replace(/\n/g, " "))}</div>
+        ${S.bridge ? `<div class="bridge"><div class="bridge-h label"><span class="dot"></span>${t("我们走到哪了", "Where we are")}</div>${md(S.bridge)}</div>` : ""}
+        ${S.mechanics ? `<div class="view-switch"><div class="seg" role="group" aria-label="${t("阅读深度", "Reading depth")}"><button data-depth="full" class="${state.brief ? "" : "on"}">${t("完整版", "Full lesson")}</button><button data-depth="brief" class="${state.brief ? "on" : ""}">${t("只看直觉版", "Intuition only")}</button></div></div>` : ""}
+        ${secHTML}
+        ${nextL ? `<a class="next-card" href="#lesson/${nextL.id}"><div class="next-k">${t("下一课", "Up next")} · ${codeOf(nextL.id)}</div><div class="next-t">${escHTML(L(nextL, "title"))} →</div>${S.next ? `<div class="next-why">${inline(S.next.replace(/\n/g, " "))}</div>` : ""}</a>` : ""}
+        <button class="complete ${done ? "done" : ""}" id="complete">${done ? t("✓ 已完成本节", "✓ Completed") : t("标记为已完成", "Mark as complete")}</button>
+        <div class="lsn-nav">
+          ${prevL ? `<a class="navbtn" href="#lesson/${prevL.id}">← ${t("上一课", "Previous")} · ${codeOf(prevL.id)}<span>${escHTML(L(prevL, "title"))}</span></a>` : "<span></span>"}
+          ${nextL ? `<a class="navbtn navbtn-next" href="#lesson/${nextL.id}">${t("下一课", "Next")} · ${codeOf(nextL.id)} →<span>${escHTML(L(nextL, "title"))}</span></a>` : "<span></span>"}
+        </div>
+        <div class="kbd-hint">${t("键盘", "Keyboard")}：<kbd>←</kbd> <kbd>→</kbd> ${t("切换上一课 / 下一课", "previous / next lesson")}</div>
+      </article>
+      <nav class="toc" aria-label="${t("本页目录", "On this page")}"></nav>
     </div>
-  `;
+    <div class="scrim" data-sbclose></div>`;
 
   app.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => { location.hash = ""; }));
-  app.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => { location.hash = `lesson/${b.dataset.go}`; }));
-  app.querySelector("[data-sbtoggle]")?.addEventListener("click", () => {
-    app.querySelector(".lesson-layout")?.classList.toggle("sb-open");
-  });
-  app.querySelector(".sb-lesson.active")?.scrollIntoView({ block: "nearest" });
+  app.querySelectorAll("[data-sbclose]").forEach((b) => b.addEventListener("click", () => document.body.classList.remove("sb-open")));
+  app.querySelectorAll(".sb-lesson").forEach((a) => a.addEventListener("click", () => document.body.classList.remove("sb-open")));
+  const active = app.querySelector(".sb-lesson.active");
+  if (active) { const sb = app.querySelector(".sidebar"); sb.scrollTop = active.offsetTop - sb.clientHeight / 3; }
 
-  decorateLesson(app.querySelector(".lesson-main"));
+  const main = app.querySelector(".lesson-main");
+  renderMath(main);
+  try { decorateGlossary(main); wireGlossFlip(main); decorateFigures(main); } catch (e) { console.warn(e); }
 
-  const depth = app.querySelector("#depth");
-  const mech = app.querySelector("#mech");
-  if (depth && mech) depth.addEventListener("change", () => { mech.hidden = depth.checked; });
+  // reading depth
+  const mech = app.querySelector("[data-mech]");
+  const applyDepth = () => { if (mech) mech.hidden = !!state.brief; buildToc(); };
+  app.querySelectorAll("[data-depth]").forEach((b) => b.addEventListener("click", () => {
+    state.brief = b.dataset.depth === "brief"; saveState(state);
+    app.querySelectorAll("[data-depth]").forEach((x) => x.classList.toggle("on", x === b));
+    applyDepth();
+  }));
 
-  if (data.demo) {
-    const mountEl = app.querySelector("#demo-mount");
-    try {
-      const demo = (await import(`./demos/${data.demo}.js?v=${V}`)).default;
-      demo(mountEl, lang());
-    } catch (e) {
-      mountEl.innerHTML = `<div class="demo-warn">${t("演示加载失败", "Demo failed to load")}：${esc(String(e))}</div>`;
-    }
+  // on this page + scroll spy
+  function buildToc() {
+    const toc = app.querySelector(".toc");
+    if (!toc) return;
+    const items = [];
+    secs.forEach((s) => {
+      if (s.key === "mechanics" && state.brief) return;
+      items.push(`<li><a href="#sec-${s.key}" data-sec="sec-${s.key}">${s.label}</a></li>`);
+      if (s.key === "mechanics") main.querySelectorAll("#sec-mechanics .subhead.lvl3").forEach((h) => {
+        const c = h.cloneNode(true); c.querySelectorAll(".gloss-card").forEach((x) => x.remove());
+        const full = c.textContent.trim();
+        items.push(`<li class="sub"><a href="#${h.id}" data-sec="${h.id}">${escHTML(full.length > 44 ? full.slice(0, 42) + "…" : full)}</a></li>`);
+      });
+    });
+    toc.innerHTML = `<div class="label">${t("本页目录", "On this page")}</div><ol>${items.join("")}</ol>
+      <div class="toc-actions"><button data-totop>↑ ${t("回到顶部", "Back to top")}</button></div>`;
+    toc.querySelectorAll("a[data-sec]").forEach((a) => a.addEventListener("click", (e) => {
+      e.preventDefault(); document.getElementById(a.dataset.sec)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+    toc.querySelector("[data-totop]").addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
   }
+  applyDepth();
+  const spy = new IntersectionObserver((ents) => {
+    ents.forEach((en) => { if (en.isIntersecting) app.querySelectorAll(".toc a").forEach((a) => a.classList.toggle("on", a.dataset.sec === en.target.id)); });
+  }, { rootMargin: "-18% 0px -72% 0px" });
+  main.querySelectorAll(".section, #sec-mechanics .subhead.lvl3").forEach((el) => spy.observe(el));
+  onCleanup(() => spy.disconnect());
+  setReadbar(main);
 
-  if ((data.quiz || []).length) renderQuiz(app.querySelector("#quiz"), data.quiz);
+  // demos: main + inline
+  for (const el of app.querySelectorAll(".demo-mount[data-demo], .inline-demo[data-demo]")) mountDemo(el, el.dataset.demo);
+  if (quiz.length) renderQuiz(app.querySelector("#quiz"), quiz, id);
 
+  // keyboard ← / →
+  const onKey = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (["input", "textarea", "select"].includes(tag) || e.target.isContentEditable) return;
+    if (e.key === "ArrowLeft" && prevL) location.hash = `lesson/${prevL.id}`;
+    if (e.key === "ArrowRight" && nextL) location.hash = `lesson/${nextL.id}`;
+    if (e.key === "Escape") document.body.classList.remove("sb-open");
+  };
+  document.addEventListener("keydown", onKey);
+  onCleanup(() => document.removeEventListener("keydown", onKey));
+
+  // complete
   const btn = app.querySelector("#complete");
   btn.addEventListener("click", () => {
-    if (state.done[id]) return;
-    state.done[id] = true;
-    saveState(state);
-    btn.classList.add("done");
-    btn.textContent = t("✓ 已完成本节", "✓ Completed");
-    if (readyLessons().every((l) => state.done[l.id])) {
-      btn.insertAdjacentHTML("afterend", `<div class="done-banner" style="margin-top:14px">${t("🎉 你已读完整条「聪之路」！回到路线图，看看你点亮的全程。", "🎉 You've finished the entire Droplet Labs · Satoshi Path! Head back to the roadmap to see your whole journey lit up.")}</div>`);
+    state.done[id] = !state.done[id]; saveState(state);
+    btn.classList.toggle("done", !!state.done[id]);
+    btn.textContent = state.done[id] ? t("✓ 已完成本节", "✓ Completed") : t("标记为已完成", "Mark as complete");
+    const y = window.scrollY; renderChrome({ kind: "lesson", title }); window.scrollTo(0, y);
+    const sbc = app.querySelector(".sb-lesson.active .sb-check"); if (sbc) sbc.textContent = state.done[id] ? "✓" : "";
+    if (state.done[id]) app.querySelector(".next-card")?.classList.add("pulse");
+    if (state.done[id] && allLessons().every((l) => state.done[l.id])) {
+      btn.insertAdjacentHTML("afterend", `<div class="done-banner" style="margin-top:14px">${t("🎉 你已走完整条「聪之路」！回到路线图，看看你点亮的全程。", "🎉 You've finished the entire Satoshi Path! Head back to the roadmap to see your whole journey lit up.")}</div>`);
     }
-    const nb = app.querySelector(".navbtn-next");
-    if (nb) nb.classList.add("pulse");
   });
 }
 
-function renderQuiz(root, quiz) {
-  root.innerHTML = quiz.map((q, qi) => `
-    <div class="quiz-q">
-      <div class="quiz-stem">${qi + 1}. ${inline(q.q)}</div>
-      <div class="quiz-opts">
-        ${q.options.map((o, oi) => `<button class="quiz-opt" data-q="${qi}" data-o="${oi}">${inline(o)}</button>`).join("")}
-      </div>
-      <div class="quiz-explain" hidden data-explain="${qi}">${inline(q.explain || "")}</div>
-    </div>`).join("");
-
-  root.querySelectorAll(".quiz-opt").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      const qi = +btn.dataset.q, oi = +btn.dataset.o;
-      const q = quiz[qi];
-      root.querySelectorAll(`.quiz-opt[data-q="${qi}"]`).forEach((b, i) => {
-        b.disabled = true;
-        if (i === q.answer) b.classList.add("correct");
-      });
-      if (oi !== q.answer) btn.classList.add("wrong");
-      root.querySelector(`[data-explain="${qi}"]`).hidden = false;
-    }));
+async function mountDemo(el, name) {
+  el.classList.add("demo-host");
+  try {
+    const mod = await import(`./demos/${name}.js?v=${V}`);
+    await mod.default(el, lang());
+    renderMath(el);
+  } catch (e) {
+    el.innerHTML = `<div class="demo-warn">${t("演示加载失败", "Demo failed to load")}（${escHTML(name)}）：${escHTML(String(e && e.message || e))}</div>`;
+    console.error(e);
+  }
 }
 
-/* ---------------- 启动 ---------------- */
-renderLangToggle();
+// deterministic shuffle so answer positions vary but stay stable across visits
+function seededOrder(n, seedStr) {
+  let h = 2166136261;
+  for (const c of seedStr) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const idx = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 13), 1274126177); const j = (h >>> 0) % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  return idx;
+}
+function renderQuiz(root, quiz, id) {
+  const answered = new Map();
+  root.innerHTML = quiz.map((q, qi) => {
+    const order = seededOrder(q.options.length, id + ":" + qi);
+    return `<div class="quiz-q">
+      <div class="quiz-stem"><span class="qn">${qi + 1}</span><span>${inline(q.q)}</span></div>
+      <div class="quiz-opts">${order.map((oi, k) => `<button class="quiz-opt" data-q="${qi}" data-o="${oi}"><span class="ql">${"ABCDEF"[k]}</span><span>${inline(q.options[oi])}</span></button>`).join("")}</div>
+      <div class="quiz-explain" hidden data-explain="${qi}"></div>
+    </div>`;
+  }).join("") + `<div class="quiz-score" hidden></div>`;
+  renderMath(root);
+  root.querySelectorAll(".quiz-opt").forEach((btn) => btn.addEventListener("click", () => {
+    const qi = +btn.dataset.q, oi = +btn.dataset.o, q = quiz[qi];
+    if (answered.has(qi)) return;
+    answered.set(qi, oi === q.answer);
+    root.querySelectorAll(`.quiz-opt[data-q="${qi}"]`).forEach((b) => { b.disabled = true; if (+b.dataset.o === q.answer) b.classList.add("correct"); });
+    if (oi !== q.answer) btn.classList.add("wrong");
+    const ex = root.querySelector(`[data-explain="${qi}"]`);
+    ex.innerHTML = `<b>${oi === q.answer ? t("✓ 答对了。", "✓ Correct.") : t("✗ 再想想。", "✗ Not quite.")}</b> ${inline(q.explain || "")}`;
+    ex.hidden = false; renderMath(ex);
+    if (answered.size === quiz.length) {
+      const score = [...answered.values()].filter(Boolean).length;
+      state.quiz[id] = Math.max(state.quiz[id] || 0, score); saveState(state);
+      const sc = root.querySelector(".quiz-score");
+      sc.hidden = false;
+      sc.innerHTML = score === quiz.length
+        ? t(`🎉 全对（${score}/${quiz.length}）！可以放心进入下一课。`, `🎉 Perfect (${score}/${quiz.length})! You're ready for the next lesson.`)
+        : t(`得分 ${score}/${quiz.length}。看看解析，必要时回到上面对应的小节再读一遍。`, `Score ${score}/${quiz.length}. Read the explanations and revisit the matching section above if needed.`);
+    }
+  }));
+}
+
+/* ---------------- boot ---------------- */
 render();
