@@ -1,133 +1,99 @@
-// Main demo · quantum — "What can Mallory's quantum computer see?"
-// (A) pick an output type → the real bytes that sit on chain, and whether a public key is visible at rest,
-//     only while spending, or never; (B) the on-spend race: P(steal an in-flight spend) = e^{-t/10};
-// (C) a portfolio exposure calculator; (D) network-wide exposure estimates from _research/facts.md (labelled).
-import * as B from "./_btc.js";
-import { seg, onSeg, slider, tex, typeset, esc, texNum } from "./_viz.js";
-import { ALICE, ALICE_TX, BLOCK170_TX } from "./_cast.js";
+// Main demo · quantum — "Quantum reality check"
+// (A) what a quantum computer does to each of Bitcoin's locks (classical vs quantum step counts, from _quantum.js);
+// (B) the hardware gap: published 2026 estimates vs today's chips, as doublings (arithmetic, not a forecast);
+// (C) two different threats: a quantum computer vs a classical math weakness in 256-bit curves (the Dec 2026 news).
+import { seg, onSeg, slider, tex, typeset, texNum, esc } from "./_viz.js";
+import { groverIterations, classicalEcdlp, shorScale, doublings, brokenParts } from "./_quantum.js";
 
-// Alice's two real public keys, taken from the witness of the signed payment to Bob
-export function alicePubkeys() {
-  const { tx } = B.parseTx(ALICE_TX.hex);
-  return tx.inputs.map((i) => (typeof i.witness[1] === "string" ? B.unhex(i.witness[1]) : i.witness[1]));
-}
-// exposure class of an output: "long" (key visible at rest), "short" (only while a spend is pending), "none"
-export function exposure(type, reused) {
-  if (type === "P2PK" || type === "P2TR") return "long";
-  if (type === "P2MR") return "none";
-  return reused ? "long" : "short";
-}
-export const pSteal = (tMin, mean = 10) => Math.exp(-tMin / mean); // chance the spend is still unconfirmed when Mallory is done
+const LOCKS = {
+  sig: { bits: 256, kind: "ecdlp" },
+  addr: { bits: 160, kind: "hash" },
+  sha: { bits: 256, kind: "hash" },
+  mine: { bits: 79, kind: "mine" },
+};
+// Estimates from _research/facts.md §G (dated). physical = physical qubits needed (null = not stated).
+const ESTIMATES = [
+  { id: "google", logical: "≈1,200–1,450", physical: 500000, zh: "Google Quantum AI 等，2026 年 3 月（超导，误差率 10⁻³，运行几分钟）", en: "Google Quantum AI et al., Mar 2026 (superconducting, error rate 10⁻³, minutes of runtime)", tag: "ok" },
+  { id: "ionq", logical: "≈1,457", physical: 19397, zh: "IonQ，2026 年 9 月（离子阱，每把钥匙约 26 天；厂商自己的说法）", en: "IonQ, Sep 2026 (trapped ions, ~26 days per key; vendor claim)", tag: "hl" },
+  { id: "cfs", logical: "≈1,193", physical: null, zh: "Chevignard、Fouque、Schrottenloher，EUROCRYPT 2026（只算逻辑比特）", en: "Chevignard, Fouque, Schrottenloher, EUROCRYPT 2026 (logical qubits only)", tag: "ok" },
+];
 
 export default function mount(root, lang) {
   const en = lang === "en";
   const T = (zh, e) => (en ? e : zh);
-  const [pubA, pubB] = alicePubkeys();
-  const leafA = B.tapLeafHash(B.concat(B.pushData(pubA.slice(1)), Uint8Array.of(B.OP.OP_CHECKSIG)));
-  const leafPQ = B.tapLeafHash(B.utf8("placeholder for a future post-quantum signature leaf"));
-  const p2mrRoot = B.tapBranchHash(leafA, leafPQ);
-  const types = {
-    P2PK: { script: B.unhex(BLOCK170_TX.prevScriptHex), addr: T("（没有地址格式：公钥本身就是锁）", "(no address format: the public key itself is the lock)"), src: T("区块 9 的币基输出，中本聪在区块 170 把它花给了 Hal Finney", "block 9's coinbase output, which Satoshi spent to Hal Finney in block 170") },
-    P2PKH: { script: B.p2pkhScript(B.hash160(pubA)), addr: B.p2pkhAddress(pubA), src: T("Alice 第一把公钥的 P2PKH 形式", "Alice's first public key in P2PKH form") },
-    P2WPKH: { script: B.addressInfo(ALICE.receive[0]).script, addr: ALICE.receive[0], src: T("Alice 真实的收款地址", "Alice's real receive address") },
-    P2WSH: { script: B.p2wshScript(B.sha256(B.multisigScript(2, [pubA, pubB]))), addr: B.p2wshAddress(B.multisigScript(2, [pubA, pubB])), src: T("用 Alice 两把公钥做的 2-of-2 多签", "a 2-of-2 multisig of Alice's two keys") },
-    P2TR: { script: B.p2trScript(B.taprootTweak(pubA.slice(1)).output32), addr: B.p2trAddress(B.taprootTweak(pubA.slice(1)).output32), src: T("Alice 第一把公钥做内部密钥的 Taproot 输出", "a Taproot output with Alice's first key as internal key") },
-    P2MR: { script: B.concat(Uint8Array.of(0x52, 0x20), p2mrRoot), addr: B.segwitAddress(p2mrRoot, 2), src: T("BIP360 草案：只有脚本树的默克尔根（示意，未激活）", "BIP360 draft: only the script tree's Merkle root (illustrative, not active)") },
-  };
-  const visible = {
-    P2PK: T("65 字节的完整公钥，就在输出里", "the full 65-byte public key, right in the output"),
-    P2PKH: T("20 字节的公钥哈希（HASH160）", "a 20-byte hash of the key (HASH160)"),
-    P2WPKH: T("20 字节的公钥哈希（HASH160）", "a 20-byte hash of the key (HASH160)"),
-    P2WSH: T("32 字节的脚本哈希（SHA-256）", "a 32-byte hash of the script (SHA-256)"),
-    P2TR: T("32 字节的输出公钥 Q（调整后的 x 坐标）", "the 32-byte output key Q (a tweaked x-coordinate)"),
-    P2MR: T("32 字节的默克尔根，没有任何公钥", "a 32-byte Merkle root, no public key at all"),
-  };
-
   root.innerHTML = `<div class="demo">
-    <div class="demo-head">🛰️ ${T("Mallory 的量子计算机能看到什么？", "What can Mallory's quantum computer see?")} <small>${T("真实链上字节 · 暴露计算器", "real on-chain bytes · exposure calculator")}</small></div>
-    <div class="demo-block"><div class="demo-label">${T("A · 选一种输出类型", "A · Pick an output type")}</div>
-      ${seg("q-type", Object.keys(types).map((k) => [k, k === "P2MR" ? T("P2MR（提案）", "P2MR (proposed)") : k]), "P2WPKH")}
-      <div style="margin-top:8px">
-        <label class="demo-check"><input type="checkbox" id="q-reused"> ${T("这个地址以前花过钱（地址复用）", "This address has been spent from before (address reuse)")}</label>
-      </div>
-    </div>
-    <div class="kv" id="q-kv"></div>
-    <div class="demo-block"><div class="demo-label">${T("B · 花钱那一刻的赛跑", "B · The race at spending time")}</div>
-      ${slider("q-t", T("Mallory 从公钥算出私钥要多久（分钟，假设）", "How long Mallory needs to turn a public key into a private key (minutes, hypothetical)"), 1, 240, 1, 10)}
-      <div id="q-race"></div></div>
-    <div class="demo-block"><div class="demo-label">${T("C · 你的持仓暴露了多少？（BTC）", "C · How exposed is your stack? (BTC)")}</div>
-      <div id="q-port"></div>
-      <div class="stat-row" id="q-pstats"></div></div>
-    <div class="demo-block"><div class="demo-label">${T("D · 全网估计（都只是估计，截至 2026 年 9 月的资料）", "D · Network-wide estimates (all are estimates; sources as of Sept 2026)")}</div>
-      <div id="q-net"></div></div>
-    <p class="demo-tip">${T("把类型从 P2WPKH 切到 P2TR：链上从“公钥的哈希”变成了“公钥本身”。再勾上“地址复用”，P2WPKH 也变成长期暴露。在 B 里把破解时间从 10 分钟拉到 60 分钟，看花钱途中被截胡的概率怎样从约 37% 掉到约 0.25%。", "Switch from P2WPKH to P2TR: what sits on chain changes from a hash of the key to the key itself. Tick “address reuse” and P2WPKH becomes long-exposed too. In B, drag the break time from 10 to 60 minutes and watch the chance of an in-flight theft fall from about 37% to about 0.25%.")}</p>
+    <div class="demo-head">⚛️ ${T("量子现实检查", "Quantum reality check")} <small>${T("每个数字都由公式现算", "every number computed from the formulas")}</small></div>
+    <div class="demo-block"><div class="demo-label">${T("A · 量子计算机对哪把锁有用？", "A · Which lock does a quantum computer actually open?")}</div>
+      ${seg("qr-lock", [["sig", T("签名（公钥→私钥）", "Signature (pubkey → key)")], ["addr", T("地址哈希（HASH160）", "Address hash (HASH160)")], ["sha", T("SHA-256 原像", "SHA-256 preimage")], ["mine", T("挖一个区块", "Mining one block")]], "sig")}
+      <div id="qr-a"></div></div>
+    <div class="demo-block"><div class="demo-label">${T("B · 硬件差距：估计需要多少，今天有多少？", "B · The hardware gap: what estimates need vs what exists")}</div>
+      ${seg("qr-est", ESTIMATES.filter((e) => e.physical).map((e) => [e.id, e.id === "google" ? "Google 2026" : "IonQ 2026"]), "google")}
+      ${slider("qr-now", T("今天领先芯片上的物理量子比特（Google Willow = 105）", "Physical qubits on a leading chip today (Google Willow = 105)"), 50, 2000, 5, 105)}
+      <div id="qr-b"></div></div>
+    <div class="demo-block"><div class="demo-label">${T("C · 两种完全不同的威胁", "C · Two completely different threats")}</div>
+      ${seg("qr-world", [["none", T("今天", "Today")], ["crqc", T("真正的量子计算机（CRQC）", "A real quantum computer (CRQC)")], ["weak256", T("假设：经典数学把 256 位曲线削弱了", "Hypothetical: classical math weakens 256-bit curves")]], "none")}
+      <div id="qr-c"></div></div>
+    <p class="demo-tip">${T("在 A 里依次点四把锁：只有“签名”一栏从天文数字掉到一亿量级，其余三栏量子加速后仍然遥不可及。在 C 里对比两种世界：量子计算机打穿所有椭圆曲线（包括 P-521），经典数学突破（如果真有）可能只打到 256 位曲线——这正是 2026 年 12 月新提案把 P-521 当“备胎”的原因。", "Click through the four locks in A: only “signature” falls from an astronomical number to about a hundred million; the other three stay out of reach even with a quantum speed-up. In C, compare the two worlds: a quantum computer breaks every elliptic curve, P-521 included, while a classical breakthrough (if there is one) may reach only 256-bit curves — which is why the December 2026 proposal keeps P-521 as a fallback.")}</p>
   </div>`;
   const $ = (s) => root.querySelector(s);
-  let type = "P2WPKH";
-  const classTag = (c) => c === "long" ? `<span class="tag bad">${T("长期暴露：公钥静置在链上", "long exposure: key sits on chain at rest")}</span>`
-    : c === "short" ? `<span class="tag hl">${T("短暂暴露：只在花钱时出现", "short exposure: key appears only while spending")}</span>`
-    : `<span class="tag ok">${T("静置时没有公钥可攻击", "no public key to attack at rest")}</span>`;
+  let lock = "sig", est = "google", world = "none";
 
   function drawA() {
-    const reused = $("#q-reused").checked, t = types[type];
-    const c = exposure(type, reused);
-    const need = c === "long" ? T("随时对链上的公钥运行 Shor 算法，想花多久都行。", "Run Shor's algorithm on the on-chain key at leisure — no deadline.")
-      : c === "short" ? T("等主人花钱，在交易确认前的几分钟里算出私钥，再用更高手续费抢先（全量 RBF 下节点会接受替换）。", "Wait for the owner to spend, derive the key in the minutes before confirmation, then outbid them (with full RBF, nodes accept the replacement).")
-      : T("只看到哈希。Grover 攻击 256 位哈希仍要约 2¹²⁸ 次迭代，不可行；花费时若用的是 Schnorr 叶子，仍有短暂暴露。", "Only a hash is visible. Grover on a 256-bit hash still needs about 2¹²⁸ iterations — infeasible. A spend through a Schnorr leaf would still be short-exposed.");
-    $("#q-kv").innerHTML = `
-      <span class="k">${T("示例", "Example")}</span><span class="v">${esc(t.src)}</span>
-      <span class="k">${T("链上锁定脚本", "On-chain locking script")}</span><span class="v hl">${B.hex(t.script)}</span>
-      <span class="k">${T("地址", "Address")}</span><span class="v">${esc(t.addr)}</span>
-      <span class="k">${T("量子攻击者看到的", "What the attacker sees")}</span><span class="v">${esc(visible[type])}${reused && c === "long" && type !== "P2PK" && type !== "P2TR" ? T(" + 上次花费时写进见证的完整公钥", " + the full key written into a witness by the earlier spend") : ""}</span>
-      <span class="k">${T("暴露等级", "Exposure class")}</span><span class="v">${classTag(c)}</span>
-      <span class="k">${T("Mallory 需要", "Mallory needs to")}</span><span class="v">${esc(need)}</span>`;
+    const L = LOCKS[lock];
+    let classical, quantum, qtex, verdict, note;
+    if (L.kind === "ecdlp") {
+      classical = classicalEcdlp(L.bits); quantum = shorScale(L.bits);
+      qtex = `k^3 = ${L.bits}^3`;
+      verdict = `<span class="tag bad">${T("被打穿", "broken")}</span>`;
+      note = T("Shor 把指数级的难题变成多项式级。Google 2026 年的估计约 7,000 万到 9,000 万个 Toffoli 门，和 256³ 同一个数量级。", "Shor turns an exponential problem into a polynomial one. Google's 2026 estimate of about 70–90 million Toffoli gates is the same order of magnitude as 256³.");
+    } else if (L.kind === "hash") {
+      classical = 2 ** L.bits; quantum = groverIterations(L.bits);
+      qtex = `\\dfrac{\\pi}{4}\\sqrt{2^{${L.bits}}}`;
+      verdict = `<span class="tag ok">${T("仍然安全", "still safe")}</span>`;
+      note = L.bits === 160
+        ? T("HASH160 只有 160 位，Grover 后仍需约 2⁸⁰ 次串行迭代；而且你的公钥一旦出现，攻击者就直接走 Shor，不必碰哈希。", "HASH160 has only 160 bits, yet Grover still needs about 2⁸⁰ sequential iterations; and once your public key appears, an attacker uses Shor and ignores the hash.")
+        : T("Grover 的迭代必须一步接一步地做，而且拆给 M 台机器只快 √M 倍。", "Grover's iterations must run one after another, and splitting them over M machines only helps by √M.");
+    } else {
+      classical = 5.7e23; quantum = (Math.PI / 4) * Math.sqrt(5.7e23);
+      qtex = `\\dfrac{\\pi}{4}\\sqrt{5.7\\times 10^{23}}`;
+      verdict = `<span class="tag ok">${T("不构成威胁", "no threat")}</span>`;
+      note = T("要在 600 秒内做完约 5.9 × 10¹¹ 次串行迭代，相当于每纳秒一次完整的 SHA256d 量子电路。就算做到了，它也只是又一种矿机，难度调整会吸收它。", "All of those sequential iterations must finish within 600 seconds: about one full SHA256d quantum circuit per nanosecond. Even then it would be just another kind of miner, and the difficulty adjustment would absorb it.");
+    }
+    $("#qr-a").innerHTML = `<div class="stat-row">
+        <div class="stat"><div class="k">${T("经典计算机", "Classical")}</div><div class="v">${tex(texNum(classical))}</div><div class="s">${L.kind === "ecdlp" ? "Pollard rho" : T("暴力尝试", "brute force")}</div></div>
+        <div class="stat"><div class="k">${T("量子计算机", "Quantum")}</div><div class="v ${L.kind === "ecdlp" ? "neg" : "pos"}">${tex(texNum(quantum))}</div><div class="s">${L.kind === "ecdlp" ? "Shor" : "Grover"}</div></div>
+        <div class="stat"><div class="k">${T("结论", "Verdict")}</div><div class="v">${verdict}</div><div class="s">${T("加速倍数", "speed-up")} ≈ ${tex(texNum(classical / quantum))}</div></div>
+      </div>${tex(`T_{\\text{${en ? "quantum" : "量子"}}} \\approx ${qtex} \\approx ${texNum(quantum)}`, true)}<div class="demo-meta">${esc(note)}</div>`;
+    typeset($("#qr-a"));
   }
   function drawB() {
-    const t = +$("#q-t").value;
-    $("#q-t-v").textContent = `${t} ${T("分钟", "min")}`;
-    const p = pSteal(t);
-    $("#q-race").innerHTML = `${tex(`P(\\text{${en ? "still unconfirmed" : "尚未确认"}}) = e^{-t/10} = e^{-${t}/10} \\approx ${texNum(p)}`, true)}
-      <div class="bar2"><span class="lab">${T("被截胡", "raced")}</span><div class="track"><div class="fill" style="width:${(p * 100).toFixed(2)}%;background:var(--red)"></div></div><span class="val">${(p * 100).toFixed(p < 0.01 ? 3 : 1)}%</span></div>
-      <div class="demo-meta">${T(`Alice 付给 Bob 的那笔交易一广播，两把公钥 ${B.short(B.hex(pubA), 5)} 和 ${B.short(B.hex(pubB), 5)} 就出现在见证里。假设下一个区块会打包它，那么 Mallory 若要 ${t} 分钟，得手概率约 ${(p * 100).toFixed(p < 0.01 ? 3 : 1)}%；Alice 的找零地址是新的，静置时安全。`, `The moment Alice's payment to Bob is broadcast, Alice's two public keys ${B.short(B.hex(pubA), 5)} and ${B.short(B.hex(pubB), 5)} sit in its witness. If the next block would include it and Mallory needs ${t} minutes, the theft succeeds with probability ≈ ${(p * 100).toFixed(p < 0.01 ? 3 : 1)}%. Alice's change address is fresh, so it is safe at rest.`)}</div>`;
-    typeset($("#q-race"));
-  }
-  const rows = [["P2PK", 0, false], ["P2PKH", 0.2, false], ["P2WPKH", 0.5, false], ["P2WPKH", 0.05, true], ["P2TR", 0.1, false]];
-  function buildPort() {
-    $("#q-port").innerHTML = `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
-      <tr><th style="text-align:left">${T("类型", "Type")}</th><th style="text-align:left">BTC</th><th style="text-align:left">${T("复用过？", "Reused?")}</th><th style="text-align:left">${T("等级", "Class")}</th></tr>
-      ${rows.map((r, i) => `<tr><td>${r[0]}</td><td><input class="demo-inp mono" style="max-width:110px;padding:4px 8px" id="q-amt${i}" type="number" min="0" step="0.01" value="${r[1]}"></td><td>${r[0] === "P2PK" || r[0] === "P2TR" ? "—" : `<input type="checkbox" id="q-re${i}"${r[2] ? " checked" : ""}>`}</td><td id="q-cl${i}"></td></tr>`).join("")}
-    </table></div>`;
-    rows.forEach((r, i) => { const c0 = $(`#q-re${i}`); if (c0) c0.checked = r[2]; });
-    rows.forEach((r, i) => { $(`#q-amt${i}`).addEventListener("input", drawC); const cb = $(`#q-re${i}`); if (cb) cb.addEventListener("change", drawC); });
+    const now = +$("#qr-now").value, E = ESTIMATES.find((e) => e.id === est);
+    $("#qr-now-v").textContent = now.toLocaleString("en-US");
+    const dbl = doublings(E.physical, now);
+    $("#qr-b").innerHTML = `${tex(`\\log_2 \\dfrac{${E.physical.toLocaleString("en-US").replace(/,/g, "{,}")}}{${now}} \\approx ${dbl.toFixed(1)}\\ \\text{${en ? "doublings" : "次翻倍"}}`, true)}
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
+        <tr><th style="text-align:left">${T("估计", "Estimate")}</th><th style="text-align:left">${T("逻辑比特", "Logical")}</th><th style="text-align:left">${T("物理比特", "Physical")}</th></tr>
+        ${ESTIMATES.map((e) => `<tr${e.id === est ? ' style="background:var(--orange-soft)"' : ""}><td><span class="tag ${e.tag}">${e.tag === "ok" ? T("论文", "paper") : T("厂商", "vendor")}</span> ${esc(en ? e.en : e.zh)}</td><td>${e.logical}</td><td>${e.physical ? "&lt; " + e.physical.toLocaleString("en-US") : "—"}</td></tr>`).join("")}
+      </table></div>
+      <div class="demo-meta">${T("这只是算术，不是预测。量子比特数只是一道坎：错误率、门速度、连接方式、连续跑上亿次纠错运算不出错，每一项都要过关。截至 2026 年 12 月 9 日，量子硬件上真正破解过的最大椭圆曲线密钥只有 15 位。", "This is arithmetic, not a forecast. Qubit count is only one hurdle: error rates, gate speed, connectivity and running hundreds of millions of error-corrected operations without a fault all have to be solved too. As of 9 Dec 2026, the largest elliptic-curve key broken on quantum hardware has 15 bits.")}</div>`;
+    typeset($("#qr-b"));
   }
   function drawC() {
-    let long = 0, short = 0;
-    rows.forEach((r, i) => {
-      const amt = Math.max(0, +$(`#q-amt${i}`).value || 0), cb = $(`#q-re${i}`);
-      const c = exposure(r[0], cb ? cb.checked : false);
-      $(`#q-cl${i}`).innerHTML = c === "long" ? `<span class="tag bad">${T("长期", "long")}</span>` : `<span class="tag hl">${T("短暂", "short")}</span>`;
-      if (c === "long") long += amt; else short += amt;
-    });
-    const tot = long + short;
-    $("#q-pstats").innerHTML = `
-      <div class="stat"><div class="k">${T("长期暴露", "Long-exposed")}</div><div class="v neg">${long.toFixed(3)}</div><div class="s">${tot ? ((long / tot) * 100).toFixed(0) : 0}% · ${T("迁移优先", "migrate first")}</div></div>
-      <div class="stat"><div class="k">${T("只在花费时暴露", "Exposed only while spending")}</div><div class="v acc">${short.toFixed(3)}</div><div class="s">${T("别复用地址", "don't reuse addresses")}</div></div>
-      <div class="stat"><div class="k">${T("合计", "Total")}</div><div class="v">${tot.toFixed(3)}</div><div class="s">BTC</div></div>`;
+    const w = { crqc: world === "crqc", weak256: world === "weak256" };
+    const br = brokenParts(w);
+    const row = (name, broken, why) => `<tr><td>${name}</td><td>${broken ? `<span class="tag bad">${T("危险", "at risk")}</span>` : `<span class="tag ok">${T("安全", "safe")}</span>`}</td><td class="demo-meta" style="margin:0">${esc(why)}</td></tr>`;
+    $("#qr-c").innerHTML = `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
+      <tr><th style="text-align:left">${T("密码", "Cryptography")}</th><th style="text-align:left">${T("状态", "Status")}</th><th style="text-align:left">${T("为什么", "Why")}</th></tr>
+      ${row("secp256k1 (Bitcoin)", br.secp, world === "crqc" ? T("Shor 适用于任何椭圆曲线", "Shor works on any elliptic curve") : world === "weak256" ? T("假设的经典攻击正好打 256 位曲线", "the hypothetical classical attack targets 256-bit curves") : T("最好的攻击约 2¹²⁸ 步", "best attack ≈ 2¹²⁸ steps"))}
+      ${row("P-521", br.p521, world === "crqc" ? T("更大的曲线也挡不住 Shor，只是多用一些量子比特", "a bigger curve doesn't stop Shor; it only needs more qubits") : T("521 位，经典安全余量大得多", "521 bits: a far larger classical margin"))}
+      ${row(T("SHRINCS / SHA-256 哈希签名", "SHRINCS / SHA-256 hash-based signatures"), false, T("只依赖 SHA-256；Grover 只能开平方", "rests only on SHA-256; Grover only takes a square root"))}
+      ${row(T("挖矿与区块哈希", "Mining and block hashes"), false, T("哈希不受 Shor 影响", "hashes are untouched by Shor"))}
+    </table></div>
+    <div class="demo-meta">${world === "weak256" ? T("注意：截至 2026 年 12 月 9 日，没有任何公开来源说 secp256k1 被削弱。Anthropic 与 OpenAI 只说发现了“某些”密码的弱点，没有点名任何曲线。这里只是在演示：如果真是这样，哪些东西会受影响。", "Careful: as of 9 Dec 2026, no public source says secp256k1 is weakened. Anthropic and OpenAI said only that they found weaknesses in “some” cryptography, naming no curve. This view only shows what would be affected if it were so.") : world === "crqc" ? T("截至 2026 年 12 月 9 日，没有已知的 CRQC。", "As of 9 Dec 2026, no CRQC is known to exist.") : T("今天：没有公开的攻击能对 secp256k1 有效。", "Today: no public attack works against secp256k1.")}</div>`;
   }
-  function drawD() {
-    const supply = 20.09;
-    const bars = [
-      [T("P2PK 输出（Chaincode 2025）", "P2PK outputs (Chaincode, 2025)"), 1.72, 1.72, "var(--red)"],
-      [T("Deloitte 估计（Chaincode 引用）", "Deloitte estimate (cited by Chaincode)"), 4, 4, "var(--orange)"],
-      [T("Project Eleven（Chaincode 引用）", "Project Eleven (cited by Chaincode)"), 6.26, 6.26, "var(--orange)"],
-      [T("BIP361 作者：超过 34%（作者说法）", "BIP361 authors: over 34% (author claim)"), 0.34 * supply, 0.34 * supply, "var(--purple)"],
-      [T("Chaincode 总体区间 20–50%", "Chaincode overall range 20–50%"), 4, 10, "var(--blue)"],
-    ];
-    $("#q-net").innerHTML = bars.map(([lab, lo, hi, col]) => `<div class="bar2"><span class="lab" style="width:150px">${esc(lab)}</span><div class="track" style="position:relative"><div class="fill" style="margin-left:${lo === hi ? 0 : (lo / supply) * 100}%;width:${((lo === hi ? lo : hi - lo) / supply) * 100}%;background:${col}"></div></div><span class="val">${lo === hi ? lo.toFixed(2) : lo + "–" + hi} M</span></div>`).join("")
-      + `<div class="demo-meta">${T(`刻度 = 已开采的约 ${supply} M BTC。各家口径不同（是否计入复用地址、Taproot、交易所热钱包），不要把它们混成一个数。`, `Scale = the ~${supply} M BTC mined so far. Methods differ (whether reused addresses, Taproot or exchange hot wallets are counted), so don't merge them into one number.`)}</div>`;
-  }
-  onSeg(root, "q-type", (v) => { type = v; drawA(); });
-  $("#q-reused").addEventListener("change", drawA);
-  $("#q-t").addEventListener("input", drawB);
-  buildPort(); drawA(); drawB(); drawC(); drawD();
+  onSeg(root, "qr-lock", (v) => { lock = v; drawA(); });
+  onSeg(root, "qr-est", (v) => { est = v; drawB(); });
+  onSeg(root, "qr-world", (v) => { world = v; drawC(); });
+  $("#qr-now").addEventListener("input", drawB);
+  drawA(); drawB(); drawC();
 }

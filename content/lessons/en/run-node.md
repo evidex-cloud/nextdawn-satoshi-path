@@ -10,7 +10,7 @@ demo: run-node
 Every day your wallet asks some computer: “Which coins are mine, and is this payment real?” Running a full node makes that computer yours. It checks every rule, starting from the genesis block, and believes nothing it hasn't checked itself. As of Sept 2026 that takes roughly a 2 TB SSD (roughly a dozen GB if you prune), a day or two of syncing, and a spare computer.
 
 ## @bridge
-The previous stage closed with [[quantum]] and the other open questions Bitcoin is still arguing about; this stage turns from understanding to doing. In [[node-types]] we compared full, pruned and light nodes on paper; in [[p2p]] we watched nodes gossip. This lesson actually installs one. It forges Key ③ — Rules: a rule only binds you if someone checks it, and running a node puts you among the checkers (this is what the “economic majority” in [[governance]] means in practice). It also shores up Key ① — Ownership: from now on your wallet listens only to your own node.
+The previous stage closed with the five quantum lessons (the last is [[quantum-holder]]) and the other open questions Bitcoin is still arguing about; this stage turns from understanding to doing. In [[node-types]] we compared full, pruned and light nodes on paper; in [[p2p]] we watched nodes gossip. This lesson actually installs one. It forges Key ③ — Rules: a rule only binds you if someone checks it, and running a node puts you among the checkers (this is what the “economic majority” in [[governance]] means in practice). It also shores up Key ① — Ownership: from now on your wallet listens only to your own node.
 
 ## @intuition
 ### Who does your wallet actually believe?

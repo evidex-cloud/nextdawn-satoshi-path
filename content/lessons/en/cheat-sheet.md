@@ -198,7 +198,7 @@ With $q = 10\%$: 20.5% after 1 confirmation, 1.3% after 3, 0.024% after 6. The s
 | US spot ETFs | about 1.3 M BTC, of which IBIT about 0.8 M | [[bitcoin-world]] |
 | Bitcoin Core | latest release 31.1; 32.0 in release candidates | [[run-node]] |
 | Last soft fork | Taproot, 2021-11-14, block 709,632 | [[taproot]] |
-| Not activated | CTV, CSFS, OP_CAT, APO, BIP54, BIP360 and others | [[covenants]], [[quantum]] |
+| Not activated | CTV, CSFS, OP_CAT, APO, BIP54, BIP360, BIP361, SHRINCS and others | [[covenants]], [[quantum-upgrades]] |
 
 ## @analogy
 This page is a pilot's **quick-reference checklist**.

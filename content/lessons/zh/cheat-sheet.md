@@ -198,7 +198,7 @@ $$
 | 美国现货 ETF | 约 130 万 BTC，其中 IBIT 约 80 万 | [[bitcoin-world]] |
 | Bitcoin Core | 最新版 31.1；32.0 处于候选阶段 | [[run-node]] |
 | 最近一次软分叉 | Taproot，2021-11-14，区块 709,632 | [[taproot]] |
-| 未激活的提案 | CTV、CSFS、OP_CAT、APO、BIP54、BIP360 等均未激活 | [[covenants]]、[[quantum]] |
+| 未激活的提案 | CTV、CSFS、OP_CAT、APO、BIP54、BIP360、BIP361、SHRINCS 等均未激活 | [[covenants]]、[[quantum-upgrades]] |
 
 ## @analogy
 这一页像飞行员的**快速检查单**。

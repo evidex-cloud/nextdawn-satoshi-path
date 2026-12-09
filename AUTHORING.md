@@ -789,13 +789,26 @@ minimum; add what an expert would expect. Keep each lesson focused on its questi
   CTV template hash commits to fields; Lamport commitment $h_0 = \Hash(x_0), h_1 = \Hash(x_1)$. · *figures:* vault flow. ·
   *demos:* `covenants` vault with/without covenant: thief attempt → clawback within the CSV delay · *links:* script, sighash,
   taproot, timelocks, forks, l2-spectrum, mining-attacks.
-- **quantum** — Shor breaks ECDLP (public key → private key); Grover gives only a square-root speed-up on hashes; exposure:
-  P2PK outputs, reused addresses, P2TR outputs (key in the output), keys revealed in the mempool; resource estimates (Google
-  Quantum AI 2026 per facts.md) vs today's hardware (largest EC key broken: 15 bits); BIP360 (renamed P2MR) and BIP361 drafts;
-  post-quantum signature sizes (hash-based SLH-DSA, lattice ML-DSA) vs block space; migration debates (freeze or not). ·
-  *formulas:* Grover $\sqrt N$ ⇒ SHA-256 preimage $2^{128}$; signature-size capacity math. · *figures:* exposure classes. · *demos:*
-  `quantum` exposure calculator + block-capacity-vs-signature-size calculator · *links:* elliptic-curves, hashing,
-  address-types, taproot, forks, covenants.
+- **Quantum chapter (five lessons, rewritten 2026-12-09).** Shared engine `demos/_quantum.js` (Grover/Shor scaling,
+  exposure by output type, short-exposure race, signature sizes and P2MR leaf vsize, the Dec 2026 leaf design, red-flag score,
+  break-claim challenge, holder plan), tested by `node tools/test_quantum.mjs`. Facts: `_research/facts.md` §G2, each tagged
+  verified/unverified and dated; keep that split in the lessons.
+- **quantum** — Grover ($\sqrt N$, SHA-256 preimage $2^{128}$) vs Shor ($k^3$; P-521 only ~8× harder); logical vs physical
+  qubits; resource estimates as doublings from today's hardware (largest EC key broken: 15 bits); a quantum break vs a
+  classical math weakness; Mosca's inequality. · *demos:* `quantum` reality check; inline `quantum-speedup`.
+- **quantum-exposure** — exposure by output type (P2PK, reused, P2TR long; fresh hash addresses short; P2MR none); hidden
+  leaks (xpubs); long vs short attack; short race as a Poisson sum; dated estimates of exposed BTC. · *demos:*
+  `quantum-exposure`; inline `quantum-exposure-check` (paste an address).
+- **quantum-hype** — the Dec 2026 timeline (NSA, NIST, Cloudflare, AI-lab joint statement, market drop, Bitcoin devs'
+  statement); known vs unknown; Bayes odds on break claims; scam catalog and red-flag score; how a real upgrade travels. ·
+  *demos:* `quantum-hype` red-flag scorer; inline `quantum-hype-proof` (prove a break by signing a fresh challenge).
+- **quantum-upgrades** — BIP360 P2MR; Lamport → WOTS → XMSS → SLH-DSA → SHRINCS (state rule); the 7 Dec 2026 design
+  (mandatory SHRINCS leaf, optional P-521 / hybrid leaves, tripwire); why P-521, why not ML-DSA; vsize per input; BIP361
+  sunset and the freeze debate. · *demos:* `quantum-upgrades` leaf/world explorer; inline `quantum-capacity`.
+- **quantum-holder** — calm facts first; audit (types, spent-from addresses, xpubs); move cost
+  $v = 10.5 + n_{in} v_{in} + n_{out} v_{out}$ and the privacy rule; savings output choice; custodial coins; inheritance;
+  migrating safely once a real upgrade activates. Not investment advice. · *demos:* `quantum-holder` checklist; inline
+  `quantum-exposure-check`. · *next:* run-node.
 
 ### Stage 12 · Build It Yourself (mastery)
 

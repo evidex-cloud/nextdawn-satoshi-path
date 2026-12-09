@@ -268,8 +268,8 @@ export const GLOSSARY = [
     en: { terms: ["Grover's algorithm", "Grover algorithm"], def: "A quantum search algorithm that speeds up blind search only by a square root. A SHA-256 preimage still needs about 2^128 steps, so hashes remain safe." },
   },
   {
-    zh: { terms: ["CRQC", "能破解密码的量子计算机"], def: "大到足以破解现实中公钥密码（如 256 位椭圆曲线）的量子计算机。截至 2026 年 9 月，没有已知的 CRQC。" },
-    en: { terms: ["CRQC", "cryptographically relevant quantum computer"], def: "A quantum computer large enough to break real-world public-key cryptography such as 256-bit elliptic curves. As of Sept 2026, none is known to exist." },
+    zh: { terms: ["CRQC", "能破解密码的量子计算机"], def: "大到足以破解现实中公钥密码（如 256 位椭圆曲线）的量子计算机。截至 2026 年 12 月 9 日，没有已知的 CRQC；公开纪录仍是破解玩具大小的曲线。" },
+    en: { terms: ["CRQC", "cryptographically relevant quantum computer"], def: "A quantum computer large enough to break real-world public-key cryptography such as 256-bit elliptic curves. As of 9 Dec 2026, none is known to exist; the public record is still a toy-size curve." },
   },
   {
     zh: { terms: ["逻辑量子比特", "物理量子比特"], def: "物理量子比特是芯片上容易出错的器件；逻辑量子比特是用许多物理比特经纠错组合成的稳定比特。破解 secp256k1 估计需要约一千多个逻辑量子比特。" },
@@ -278,6 +278,54 @@ export const GLOSSARY = [
   {
     zh: { terms: ["P2MR", "Pay-to-Merkle-Root"], def: "BIP360 提议的隔离见证 v2 输出（bc1z 开头），像 Taproot 但没有密钥路径，输出里只有脚本树的默克尔根。它去掉了静置时暴露的公钥，本身不带后量子签名，仍是草案。" },
     en: { terms: ["P2MR", "Pay-to-Merkle-Root"], def: "The SegWit v2 output (bc1z…) proposed in BIP360: like Taproot but without the key path, committing only to a script tree's Merkle root. It removes the always-visible key but adds no post-quantum signature itself; still a Draft." },
+  },
+  {
+    zh: { terms: ["量子计算", "量子计算机"], def: "利用量子力学原理的新型计算。足够大的量子计算机能用 Shor 算法从公钥算出私钥。截至 2026 年 12 月 9 日还没有这样的机器，但所需资源的估计在下降，比特币开发者已把后量子签名列为首要任务。" },
+    en: { terms: ["quantum computing", "quantum computers", "quantum computer"], def: "Computing based on quantum mechanics. A large enough machine could run Shor's algorithm to compute a private key from a public key. As of 9 Dec 2026 no such machine exists, but resource estimates keep falling and Bitcoin developers have made post-quantum signatures their top priority." },
+  },
+  {
+    zh: { terms: ["后量子密码", "抗量子密码", "后量子签名"], def: "设计上能抵御量子计算机的密码算法，比如格密码（ML-DSA）和哈希签名（SLH-DSA、SHRINCS）。比特币要用它们，需要一次软分叉；截至 2026 年 12 月 9 日只有草案和设计。" },
+    en: { terms: ["post-quantum cryptography", "post-quantum", "post-quantum signature", "post-quantum signatures"], def: "Cryptography designed to resist quantum computers, such as lattice schemes (ML-DSA) and hash-based signatures (SLH-DSA, SHRINCS). Bitcoin needs a soft fork to use them; as of 9 Dec 2026 there are only drafts and designs." },
+  },
+  {
+    zh: { terms: ["SHRINCS"], def: "为比特币设计的哈希型后量子签名方案（规范草案，无 BIP 编号，不可用于生产）。公钥 48 字节；有状态签名 548–4,619 字节，状态不确定时改用 5,777 字节的无状态后备。安全性只依赖 SHA-256。" },
+    en: { terms: ["SHRINCS"], def: "A hash-based post-quantum signature scheme designed for Bitcoin (draft spec, no BIP number, not for production). 48-byte public key; stateful signatures of 548–4,619 bytes, with a 5,777-byte stateless fallback when the state is uncertain. Its security rests only on SHA-256." },
+  },
+  {
+    zh: { terms: ["有状态签名", "哈希签名", "XMSS"], def: "用一棵默克尔树装许多一次性密钥的签名方案。钱包必须记住哪些密钥用过（状态）；同一把一次性密钥用两次，旁人就能伪造签名。XMSS 是标准化的例子，SHRINCS 的小签名也来自这种思路。" },
+    en: { terms: ["stateful signature", "stateful signatures", "hash-based signature", "hash-based signatures", "XMSS"], def: "A signature scheme that packs many one-time keys into a Merkle tree. The wallet must remember which keys it has used (the state); using one one-time key twice lets others forge signatures. XMSS is a standardized example; SHRINCS's small signatures use the same idea." },
+  },
+  {
+    zh: { terms: ["SLH-DSA", "SPHINCS+"], def: "NIST 在 FIPS 205 中标准化的无状态哈希签名（前身是 SPHINCS+）。不需要记状态，但签名很大：128s 参数下 7,856 字节。" },
+    en: { terms: ["SLH-DSA", "SPHINCS+"], def: "The stateless hash-based signature standardized by NIST in FIPS 205 (formerly SPHINCS+). No state to track, but large signatures: 7,856 bytes at the 128s parameter set." },
+  },
+  {
+    zh: { terms: ["ML-DSA", "Dilithium"], def: "NIST 在 FIPS 204 中标准化的格密码签名（前身是 Dilithium）。ML-DSA-44 签名 2,420 字节、公钥 1,312 字节。2026 年 12 月的比特币升级设计没有选它，理由是来不及确定能安全几十年的格参数。" },
+    en: { terms: ["ML-DSA", "Dilithium"], def: "The lattice-based signature standardized by NIST in FIPS 204 (formerly Dilithium). ML-DSA-44 has 2,420-byte signatures and 1,312-byte public keys. The December 2026 Bitcoin upgrade design passed on it, citing the difficulty of picking lattice parameters that stay safe for decades." },
+  },
+  {
+    zh: { terms: ["P-521"], def: "NIST 标准化的 521 位素数域椭圆曲线。2026 年 12 月的比特币升级设计把它作为可选叶子：能对冲 256 位曲线被经典方法削弱，但不抗量子——Shor 攻破它只需多约 8 倍代价。" },
+    en: { terms: ["P-521"], def: "A 521-bit prime-field elliptic curve standardized by NIST. The December 2026 Bitcoin upgrade design offers it as an optional leaf: it hedges against 256-bit curves being weakened by classical math, but it is not quantum-safe — Shor breaks it at only about 8 times the cost." },
+  },
+  {
+    zh: { terms: ["混合签名"], def: "要求同时提供两种或多种签名（比如 SHRINCS 加 P-521）才能花费。小偷必须把每一种都攻破，所以单个方案的实现错误不至于让币丢失。" },
+    en: { terms: ["hybrid signature", "hybrid signatures"], def: "A spending rule that requires two or more kinds of signature at once, such as SHRINCS plus P-521. A thief must break every one, so a bug in a single scheme does not lose the coins." },
+  },
+  {
+    zh: { terms: ["绊线"], def: "2026 年 12 月比特币升级设计中的预案：如果只靠椭圆曲线保护的资金面临迫在眉睫的被盗风险，以后的软分叉可以禁用 ECC 叶子。作者称它是博弈论机制，不是安全机制。" },
+    en: { terms: ["tripwire"], def: "A provision in the December 2026 Bitcoin upgrade design: if funds protected only by elliptic curves face imminent theft, a later soft fork may disable the ECC leaves. The authors call it a game-theoretical mechanism, not a security one." },
+  },
+  {
+    zh: { terms: ["长期暴露", "短暂暴露"], def: "长期暴露：公钥一直摆在链上（P2PK、P2TR、复用地址），攻击者可以慢慢算。短暂暴露：公钥只在花费交易等待确认的几分钟里可见，攻击者必须在出块前算完。" },
+    en: { terms: ["long exposure", "short exposure", "long-exposure", "short-exposure"], def: "Long exposure: a public key sits on chain (P2PK, P2TR, reused addresses) and can be attacked at leisure. Short exposure: the key is visible only while a spend waits for a block, so an attacker must finish before it confirms." },
+  },
+  {
+    zh: { terms: ["Mosca 不等式"], def: "量子迁移的判断法则：如果“数据需要保密的年数 + 迁移所需年数”大于“出现量子计算机的年数”，就已经该开始迁移了。" },
+    en: { terms: ["Mosca's inequality", "Mosca inequality"], def: "A rule of thumb for quantum migration: if the years data must stay safe plus the years a migration takes exceed the years until a quantum computer arrives, migration should already have started." },
+  },
+  {
+    zh: { terms: ["BIP361", "旧签名退役"], def: "提议分阶段退役易受量子攻击的签名：A 阶段（激活后约 3 年）禁止向旧类型付款，B 阶段（再过 2 年）旧签名的花费无效，未迁移的币被冻结。截至 2026 年 12 月 9 日仍是草案，争议很大。" },
+    en: { terms: ["BIP361", "legacy signature sunset"], def: "A proposal to phase out quantum-vulnerable signatures: Phase A (about 3 years after activation) stops payments to old types; Phase B (2 years later) makes old-signature spends invalid, freezing unmigrated coins. As of 9 Dec 2026 it is a Draft and heavily debated." },
   },
   {
     zh: { terms: ["初次区块下载", "IBD", "初始区块下载"], def: "新节点第一次启动时，从创世区块开始下载并逐块验证整条链的过程，可能需要几小时到几天。" },
@@ -1086,14 +1134,6 @@ export const GLOSSARY = [
   {
     zh: { terms: ["契约", "Covenant"], def: "一类提议中的脚本能力，可限制一笔币未来只能以特定方式被花费（如只能发往某些地址）。它能实现金库等高级用途，但也引发争论。" },
     en: { terms: ["covenant", "covenants"], def: "A proposed scripting ability that restricts how a coin may be spent in the future, such as only to certain addresses. It enables features like vaults but remains contentious." },
-  },
-  {
-    zh: { terms: ["量子计算"], def: "利用量子力学原理的新型计算，理论上可能威胁现有公钥密码。但对比特币的实际风险尚远，且可通过升级应对。" },
-    en: { terms: ["quantum computing", "quantum computers"], def: "A new form of computing based on quantum mechanics that could in theory threaten today’s public-key cryptography. The practical risk to Bitcoin is still distant and can be met by upgrading." },
-  },
-  {
-    zh: { terms: ["后量子密码", "抗量子密码"], def: "为抵御量子计算机而设计的新一代密码算法。比特币未来或通过软分叉引入它们来保护资金安全。" },
-    en: { terms: ["post-quantum cryptography", "post-quantum"], def: "A new generation of cryptographic algorithms designed to withstand quantum computers. Bitcoin may adopt them via a future soft fork to keep funds secure." },
   },
   {
     zh: { terms: ["全量 RBF", "full RBF"], def: "节点对替换交易不再要求 BIP125 的 nSequence 信号：只要新交易让 mempool 费率图更好就可以替换。Core 28.0 默认打开，29.0 起选项删除，不能关闭。BIP125 选择加入不是当前 Core 默认。" },

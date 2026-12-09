@@ -2,11 +2,11 @@
 // Lessons are Markdown files: content/lessons/zh/<id>.md and content/lessons/en/<id>.md (format: AUTHORING.md).
 // This file only renders; all course content lives in content/. UI strings use t(zh, en).
 
-import { COURSE } from "./content/manifest.js?v=34";
-import { GLOSSARY } from "./content/glossary.js?v=34";
+import { COURSE } from "./content/manifest.js?v=35";
+import { GLOSSARY } from "./content/glossary.js?v=35";
 import { typesetAll } from "./math.js?v=2"; // KaTeX, bundled locally (vendor/katex); demos reach it through window.SP.renderMath
 
-const V = "36"; // content version: bump after editing lessons/ or demos/ (busts the browser cache for fetch/import)
+const V = "37"; // content version: bump after editing lessons/ or demos/ (busts the browser cache for fetch/import)
 const PKEY = "satoshi-path-v1";
 
 const LOGO_H = "assets/logo-horizontal-dark-t.png";

@@ -1,5 +1,6 @@
 // Inline demo · quantum-capacity — post-quantum signature sizes vs. block space, plus the migration bill.
-// Sizes are the published parameter sets (FIPS 204 ML-DSA, FIPS 205 SLH-DSA, Falcon-512 as in the FN-DSA draft).
+// Sizes are the published parameter sets (FIPS 204 ML-DSA, FIPS 205 SLH-DSA, Falcon-512 as in the FN-DSA draft) and the
+// SHRINCS draft spec (48-byte key; 548-byte stateful minimum; 5,777-byte stateless fallback), see _research/facts.md §G2.
 // Model (simplified): each input carries its signature and public key in the witness (1 WU per byte);
 // vsize = 10.5 + n_in × (41 + witness/4) + n_out × 43. P2MR's leaf script and control block would add a little more.
 import { seg, onSeg, slider, barChart, tex, typeset, esc } from "./_viz.js";
@@ -7,6 +8,8 @@ import { seg, onSeg, slider, barChart, tex, typeset, esc } from "./_viz.js";
 export const SCHEMES = {
   schnorr: { sig: 64, pk: 0, zh: "Schnorr（今天的 P2TR 密钥路径）", en: "Schnorr (today's P2TR key path)", pq: false },
   ecdsa: { sig: 72, pk: 33, zh: "ECDSA（P2WPKH）", en: "ECDSA (P2WPKH)", pq: false },
+  shrincs: { sig: 548, pk: 48, zh: "SHRINCS 有状态最小值（草案）", en: "SHRINCS stateful minimum (draft)", pq: true },
+  shrincsSL: { sig: 5777, pk: 48, zh: "SHRINCS 无状态后备（草案）", en: "SHRINCS stateless fallback (draft)", pq: true },
   fn512: { sig: 666, pk: 897, zh: "FN-DSA-512（Falcon，标准草案）", en: "FN-DSA-512 (Falcon, draft standard)", pq: true },
   ml44: { sig: 2420, pk: 1312, zh: "ML-DSA-44（FIPS 204）", en: "ML-DSA-44 (FIPS 204)", pq: true },
   ml65: { sig: 3309, pk: 1952, zh: "ML-DSA-65（FIPS 204）", en: "ML-DSA-65 (FIPS 204)", pq: true },

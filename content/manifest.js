@@ -174,14 +174,18 @@ export const COURSE = {
     },
     {
       n: 11, tier: "mastery", title: "前沿", titleEn: "The Frontier",
-      blurb: "链上隐私 · 隐私工具 · 链上数据之争 · 契约 · 量子", blurbEn: "On-chain privacy · Privacy tools · The data debate · Covenants · Quantum",
+      blurb: "链上隐私 · 隐私工具 · 链上数据之争 · 契约 · 量子五课", blurbEn: "On-chain privacy · Privacy tools · The data debate · Covenants · Quantum (five lessons)",
       question: "今天最尖锐的开放问题是什么？各方的最强论证是什么？", questionEn: "What are today's sharpest open questions — and the strongest arguments on each side?",
       lessons: [
         { id: "privacy", title: "链上隐私：比特币是“假名”，不是匿名", titleEn: "On-Chain Privacy: Pseudonymous, Not Anonymous", difficulty: 2, personas: ["curious", "selfcustody", "developer"] },
         { id: "privacy-tools", title: "隐私工具：CoinJoin、PayJoin 与静默支付", titleEn: "Privacy Tools: CoinJoin, PayJoin and Silent Payments", difficulty: 3, personas: ["selfcustody", "developer"] },
         { id: "data-on-chain", title: "链上数据之争：铭文、Runes 与 OP_RETURN", titleEn: "The Data Debate: Inscriptions, Runes and OP_RETURN", difficulty: 2, personas: ["curious", "investor", "developer"] },
         { id: "covenants", title: "契约与下一次软分叉：CTV、OP_CAT 与 BitVM", titleEn: "Covenants and the Next Soft Fork: CTV, OP_CAT and BitVM", difficulty: 3, personas: ["developer"] },
-        { id: "quantum", title: "量子计算：威胁有多近，该怎样迁移", titleEn: "Quantum Computing: How Close Is the Threat, and How to Migrate", difficulty: 3, personas: ["curious", "investor", "developer"] },
+        { id: "quantum", title: "量子计算到底威胁什么：Shor、Grover 与真实的时间表", titleEn: "What Quantum Computers Actually Threaten: Shor, Grover and a Realistic Timeline", difficulty: 3, personas: ["curious", "investor", "developer"] },
+        { id: "quantum-exposure", title: "量子暴露地图：哪些币最先有危险", titleEn: "The Quantum Exposure Map: Which Coins Are at Risk First", difficulty: 2, personas: ALL },
+        { id: "quantum-hype", title: "量子恐慌、AI 破解传闻与骗局：怎样分辨", titleEn: "Quantum Panic, AI-Break Rumors and Scams: How to Tell", difficulty: 2, personas: ALL },
+        { id: "quantum-upgrades", title: "抗量子升级提案：P2MR、SHRINCS 与 P-521", titleEn: "Quantum-Resistant Upgrade Proposals: P2MR, SHRINCS and P-521", difficulty: 3, personas: ["curious", "investor", "developer"] },
+        { id: "quantum-holder", title: "持币人今天该做什么：一份不慌张的清单", titleEn: "What a Holder Should Do Today: A Calm Checklist", difficulty: 1, personas: ["curious", "investor", "selfcustody"] },
       ],
     },
     {
